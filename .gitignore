@@ -1,0 +1,22 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform.lock.hcl
+crash.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Build output
+*.zip
+node_modules/
+
+# Never commit credentials
+.env
+*.pem
+credentials
+.aws/
