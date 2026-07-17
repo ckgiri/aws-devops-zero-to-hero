@@ -1,5 +1,9 @@
 # Day 1: DevOps, AWS and a Safe Account Setup
 
+## Overview
+
+DevOps is a way of working where the people who write software and the people who run it share one goal: ship changes quickly and safely. AWS (Amazon Web Services) rents you computers, storage and networks over the internet, so you never buy hardware. Today you learn what DevOps means in practice and set up an AWS account the way companies do. By the end of the day you have a protected account, a spending alarm and a terminal that can talk to AWS.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | Free | An email address, a phone, a payment card |
