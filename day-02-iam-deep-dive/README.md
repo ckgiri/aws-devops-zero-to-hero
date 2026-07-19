@@ -1,5 +1,9 @@
 # Day 2: IAM Deep Dive
 
+## Overview
+
+IAM (Identity and Access Management) decides who can do what in your AWS account. Every action, from starting a server to reading a file, is checked against IAM rules first. Today you learn how those rules are written and evaluated. By the end of the day you can write a policy that gives exactly the access needed, and find policies that give too much.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | Free (IAM has no charge) | Day 1 setup |
