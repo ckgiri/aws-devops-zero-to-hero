@@ -4,6 +4,20 @@
 
 IAM (Identity and Access Management) decides who can do what in your AWS account. Every action, from starting a server to reading a file, is checked against IAM rules first. Today you learn how those rules are written and evaluated. By the end of the day you can write a policy that gives exactly the access needed, and find policies that give too much.
 
+## Theory in plain English
+
+**The office building comparison.** Imagine your AWS account is an office building. **Users** are employees with their own badge. **Groups** are departments; a badge rule set on the department applies to everyone in it. **Roles** are visitor badges: anyone allowed to pick one up gets its access for a few hours, then it expires. Services like EC2 and Lambda use roles too, which is how a server gets permission without storing a password.
+
+**Policies are the badge rules.** A policy is a JSON document with statements. Each statement says: **Effect** (Allow or Deny), **Action** (for example `s3:GetObject`), **Resource** (which bucket or server) and optional **Conditions** (only from this IP, only with MFA, only in this Region).
+
+**How AWS decides.** Every request starts as denied. AWS then looks at all policies that apply:
+
+1. If any policy says **Deny**, the answer is no. A deny always wins.
+2. If some policy says **Allow** and nothing denies, the answer is yes.
+3. If nothing mentions the action, the answer stays no.
+
+**Least privilege** means giving only the permissions a job needs, no more. It is like giving a cleaner keys to the corridors, not to the safe. In practice you start small, watch which permissions are missing from error messages and CloudTrail, and add only those. Long-lived **access keys** are like copying a badge that never expires; this course avoids them and uses roles everywhere.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | Free (IAM has no charge) | Day 1 setup |
