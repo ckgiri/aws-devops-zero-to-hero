@@ -1,5 +1,9 @@
 # Day 3: EC2 Fundamentals
 
+## Overview
+
+EC2 (Elastic Compute Cloud) gives you virtual servers, called instances, that start in about a minute. You choose the operating system, size and network, and pay per second while it runs. Today you launch a web server that installs itself at boot. You manage it without SSH keys or open ports, the way security teams prefer.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | One `t3.micro` for about an hour: free tier or a few cents | Days 1 and 2 |
