@@ -1,0 +1,41 @@
+{
+  "Comment": "Day 7: initial records",
+  "Changes": [
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "db.aws30.internal",
+        "Type": "A",
+        "TTL": 300,
+        "ResourceRecords": [{ "Value": "10.20.10.25" }]
+      }
+    },
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "api-blue.aws30.internal",
+        "Type": "A",
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "10.20.10.31" }]
+      }
+    },
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "api-green.aws30.internal",
+        "Type": "A",
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "10.20.10.32" }]
+      }
+    },
+    {
+      "Action": "UPSERT",
+      "ResourceRecordSet": {
+        "Name": "api.aws30.internal",
+        "Type": "CNAME",
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "api-blue.aws30.internal" }]
+      }
+    }
+  ]
+}
