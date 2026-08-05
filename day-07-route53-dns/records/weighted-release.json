@@ -1,0 +1,36 @@
+{
+  "Comment": "Day 7: send 10% of api traffic to green",
+  "Changes": [
+    {
+      "Action": "DELETE",
+      "ResourceRecordSet": {
+        "Name": "api.aws30.internal",
+        "Type": "CNAME",
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "api-blue.aws30.internal" }]
+      }
+    },
+    {
+      "Action": "CREATE",
+      "ResourceRecordSet": {
+        "Name": "api.aws30.internal",
+        "Type": "CNAME",
+        "SetIdentifier": "blue",
+        "Weight": 90,
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "api-blue.aws30.internal" }]
+      }
+    },
+    {
+      "Action": "CREATE",
+      "ResourceRecordSet": {
+        "Name": "api.aws30.internal",
+        "Type": "CNAME",
+        "SetIdentifier": "green",
+        "Weight": 10,
+        "TTL": 60,
+        "ResourceRecords": [{ "Value": "api-green.aws30.internal" }]
+      }
+    }
+  ]
+}
