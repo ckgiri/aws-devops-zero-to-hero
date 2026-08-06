@@ -4,6 +4,22 @@
 
 EC2 (Elastic Compute Cloud) gives you virtual servers, called instances, that start in about a minute. You choose the operating system, size and network, and pay per second while it runs. Today you launch a web server that installs itself at boot. You manage it without SSH keys or open ports, the way security teams prefer.
 
+## Theory in plain English
+
+**A server you rent by the second.** An EC2 instance is a slice of a large physical machine in an AWS data center. A layer of software called the hypervisor keeps your slice separate from other customers.
+
+**The pieces you choose:**
+
+- **AMI** (Amazon Machine Image): the starting disk, like an installation DVD with the operating system ready.
+- **Instance type**: the size. `t3.micro` has 2 small CPUs and 1 GB of memory. The letter is the family (t for burstable, m for general, c for compute, r for memory).
+- **Security group**: a firewall around the instance. By default nothing gets in.
+- **User data**: a script that runs once at first boot, used to install software automatically.
+- **IAM role**: gives the instance permissions without storing passwords on it.
+
+**Metadata and IMDSv2.** Every instance can ask a special internal address (169.254.169.254) about itself: its ID, zone and temporary role credentials. Attackers who trick an app into calling that address can steal credentials. IMDSv2 requires a session token first, which blocks most of those tricks.
+
+**No more SSH keys.** The classic way in is SSH on port 22 with a key file. Keys get lost, shared and copied. **Session Manager** instead opens a shell through the AWS API: no open ports, access controlled by IAM, and every session logged. It is like entering a building through the staffed front desk instead of a back door with a copied key.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | One `t3.micro` for about an hour: free tier or a few cents | Days 1 and 2 |
