@@ -1,5 +1,9 @@
 # Day 4: EBS, AMIs, Snapshots and Patching
 
+## Overview
+
+An EC2 instance needs disks, and teams need a way to save, copy and rebuild servers. EBS gives instances network disks, snapshots back them up, and AMIs turn a configured server into a reusable template. Today you add a disk, back it up, build a golden image and check for missing patches. By the end you can rebuild a server from a known good copy in minutes.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | One `t3.micro`, an 8 GB extra volume, one snapshot and one AMI for about an hour: a few cents | Day 3 (role `aws30-ec2-ssm`) |
