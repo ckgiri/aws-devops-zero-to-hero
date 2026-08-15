@@ -4,6 +4,16 @@
 
 An EC2 instance needs disks, and teams need a way to save, copy and rebuild servers. EBS gives instances network disks, snapshots back them up, and AMIs turn a configured server into a reusable template. Today you add a disk, back it up, build a golden image and check for missing patches. By the end you can rebuild a server from a known good copy in minutes.
 
+## Theory in plain English
+
+**EBS is a network USB drive.** An EBS (Elastic Block Store) volume behaves like a hard disk attached to your instance, but it lives on the network in the same Availability Zone. You can detach it from one instance and attach it to another. It keeps its data when the instance stops. **gp3** is the general-purpose type: you choose size, speed (IOPS) and throughput separately.
+
+**Snapshots are photos of a disk.** A snapshot copies a volume to S3, where it is stored across several zones. The first snapshot copies everything; later ones copy only changed blocks, so they are fast and cheap. You restore by creating a new volume from a snapshot, in any zone of the Region.
+
+**AMIs are templates for whole servers.** An AMI bundles snapshots of an instance's disks plus launch settings. Build one server, install and harden everything, then create an AMI: this is a **golden image**. New servers start from it already configured, which is faster and more consistent than installing at every boot.
+
+**Patching without logging in.** Servers need security updates. **Systems Manager** runs commands on many instances at once (Run Command) and reports missing patches (Patch Manager). Instead of visiting each machine, you send one instruction and read one report. Many teams go further: they never patch running servers, they build a new golden AMI and replace the old servers.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | One `t3.micro`, an 8 GB extra volume, one snapshot and one AMI for about an hour: a few cents | Day 3 (role `aws30-ec2-ssm`) |
