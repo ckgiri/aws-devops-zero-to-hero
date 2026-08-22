@@ -1,5 +1,9 @@
 # Day 5: Build a VPC From Scratch
 
+## Overview
+
+A VPC (Virtual Private Cloud) is your own private network inside AWS. You decide its address range, how it is split into subnets and which parts can reach the internet. Today you build one from nothing with public and private subnets across two Availability Zones. By the end you understand where every packet goes and why.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | Free (VPC, subnets, route tables and internet gateways cost nothing). The optional NAT gateway step is billed hourly. | Day 1 |
