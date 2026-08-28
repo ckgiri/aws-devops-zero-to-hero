@@ -1,0 +1,11 @@
+# Copy to backend.tf after running ../bootstrap, and fill in the bucket name.
+# S3 native state locking (use_lockfile) needs Terraform 1.10 or later; no DynamoDB table needed.
+terraform {
+  backend "s3" {
+    bucket       = "aws30-tfstate-<account-id>"
+    key          = "day-12/infra.tfstate"
+    region       = "ap-south-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
