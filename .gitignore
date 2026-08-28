@@ -23,3 +23,7 @@ credentials
 
 # Lab state files with resource IDs
 *-ids.env
+
+# Terraform plan files and personal settings
+tfplan
+terraform.tfvars
