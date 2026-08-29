@@ -4,15 +4,41 @@
 
 DevOps is a way of working where the people who write software and the people who run it share one goal: ship changes quickly and safely. AWS (Amazon Web Services) rents you computers, storage and networks over the internet, so you never buy hardware. Today you learn what DevOps means in practice and set up an AWS account the way companies do. By the end of the day you have a protected account, a spending alarm and a terminal that can talk to AWS.
 
-## Theory in plain English
+## How it works
 
-**DevOps in one picture.** Think of a restaurant. Developers are the chefs who create dishes. Operations is the team that serves them. In the old way, chefs threw dishes over a wall and walked away. If a customer got sick, both sides blamed each other. DevOps removes the wall: the same team cooks, serves, watches what customers say and improves the recipe. In software this becomes a loop: plan, code, build, test, release, deploy, monitor, and back to plan. Automation (scripts, pipelines, infrastructure as code) keeps the loop fast.
+### What DevOps means
 
-**The cloud in one picture.** Owning servers is like owning a car: you pay up front, fix it yourself and pay even when it sits in the garage. The cloud is like a taxi app: you pay per minute, someone else maintains the car, and you can order ten cars when you need them.
+In many companies, one team writes the code and another team runs it on servers. When something breaks, each side blames the other, and releases happen slowly because nobody trusts them.
 
-**How AWS is organized.** AWS has **Regions** (a group of data centers in one area, such as Mumbai or North Virginia). Each Region has several **Availability Zones**: separate buildings with their own power, close enough to act as one. You pick a Region for your resources; spreading them across zones keeps you running if one building fails.
+DevOps joins the two. The same team builds the software, releases it, watches how it behaves and fixes it. To do that often and safely, the team automates the boring steps: building, testing and deploying.
 
-**Why account security comes first.** The first login, the **root user**, can do everything, including closing the account. Attackers look for it. So you lock root away with MFA and use **IAM Identity Center** for daily work. It gives you short-lived credentials that expire after hours, so a leaked password or token stops working on its own. A **budget alarm** emails you before a forgotten resource becomes a big bill.
+You can picture the work as a loop:
+
+```text
+plan → code → build → test → release → deploy → monitor → back to plan
+```
+
+The rest of this course teaches the AWS tools for each step of that loop.
+
+### What the cloud is
+
+Without the cloud, you buy servers, put them in a room, keep them cool and repair them. You pay for them even when nobody uses them.
+
+With the cloud, you rent computers, storage and networks from a provider such as AWS. You start them in minutes, pay only while they run, and switch them off when you are done.
+
+### How AWS is organized
+
+AWS runs data centers all over the world, grouped into **Regions**. A Region is a geographic area, such as Mumbai (`ap-south-1`) or North Virginia (`us-east-1`). You choose the Region for everything you create, usually the one closest to your users.
+
+Each Region has several **Availability Zones**. These are separate data centers with their own power and network, a few kilometres apart. If you run your app in two zones and one has a power cut, the other keeps working.
+
+### Why we start with security
+
+The email address you sign up with becomes the **root user**. It can do anything, including deleting the account, so attackers love it. You will protect it with MFA and then never use it for daily work.
+
+For daily work you will use **IAM Identity Center**. You sign in through a web page and get credentials that expire after a few hours. If they leak, they soon stop working.
+
+Finally, you will set a **budget alarm**. It emails you if your bill starts to grow, so a forgotten server never becomes a nasty surprise.
 
 | Time | Cost | You need |
 | --- | --- | --- |
