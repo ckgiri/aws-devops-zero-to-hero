@@ -4,19 +4,45 @@
 
 IAM (Identity and Access Management) decides who can do what in your AWS account. Every action, from starting a server to reading a file, is checked against IAM rules first. Today you learn how those rules are written and evaluated. By the end of the day you can write a policy that gives exactly the access needed, and find policies that give too much.
 
-## Theory in plain English
+## How it works
 
-**The office building comparison.** Imagine your AWS account is an office building. **Users** are employees with their own badge. **Groups** are departments; a badge rule set on the department applies to everyone in it. **Roles** are visitor badges: anyone allowed to pick one up gets its access for a few hours, then it expires. Services like EC2 and Lambda use roles too, which is how a server gets permission without storing a password.
+### Who can do what
 
-**Policies are the badge rules.** A policy is a JSON document with statements. Each statement says: **Effect** (Allow or Deny), **Action** (for example `s3:GetObject`), **Resource** (which bucket or server) and optional **Conditions** (only from this IP, only with MFA, only in this Region).
+Every request to AWS, from a click in the console to a line in a script, is checked by IAM first. IAM answers one question: is this person or program allowed to do this action on this resource?
 
-**How AWS decides.** Every request starts as denied. AWS then looks at all policies that apply:
+### Users, groups and roles
 
-1. If any policy says **Deny**, the answer is no. A deny always wins.
-2. If some policy says **Allow** and nothing denies, the answer is yes.
-3. If nothing mentions the action, the answer stays no.
+- A **user** is one person or program with permanent sign-in details.
+- A **group** is a set of users. Permissions given to the group apply to everyone in it.
+- A **role** is a set of permissions that someone can borrow for a short time. When the time is up, the access ends.
 
-**Least privilege** means giving only the permissions a job needs, no more. It is like giving a cleaner keys to the corridors, not to the safe. In practice you start small, watch which permissions are missing from error messages and CloudTrail, and add only those. Long-lived **access keys** are like copying a badge that never expires; this course avoids them and uses roles everywhere.
+Roles are the safest option and this course uses them everywhere. An EC2 server, a Lambda function and a GitHub pipeline all get their permissions from roles, so no password is ever stored on them.
+
+### What a policy looks like
+
+Permissions are written as **policies** in JSON. Here is a small one:
+
+```json
+{
+  "Effect": "Allow",
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::my-reports/*"
+}
+```
+
+Read it as a sentence: *allow reading files from the `my-reports` bucket*. Each statement has an effect (Allow or Deny), one or more actions, the resources they apply to and, optionally, conditions such as "only with MFA".
+
+### How AWS decides
+
+AWS starts from **no**. Then it reads every policy that applies:
+
+1. If any policy says **Deny**, the answer is no. Deny always wins.
+2. Otherwise, if a policy says **Allow**, the answer is yes.
+3. If no policy mentions the action, the answer stays no.
+
+### Least privilege
+
+Give each person or program only the permissions its job needs. Start small. When something fails with `AccessDenied`, the error tells you which permission is missing, and you add just that one. This keeps mistakes and attacks small.
 
 | Time | Cost | You need |
 | --- | --- | --- |
