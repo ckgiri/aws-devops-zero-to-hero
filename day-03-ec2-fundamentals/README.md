@@ -4,21 +4,35 @@
 
 EC2 (Elastic Compute Cloud) gives you virtual servers, called instances, that start in about a minute. You choose the operating system, size and network, and pay per second while it runs. Today you launch a web server that installs itself at boot. You manage it without SSH keys or open ports, the way security teams prefer.
 
-## Theory in plain English
+## How it works
 
-**A server you rent by the second.** An EC2 instance is a slice of a large physical machine in an AWS data center. A layer of software called the hypervisor keeps your slice separate from other customers.
+### A computer you rent
 
-**The pieces you choose:**
+An EC2 instance is a virtual computer running in an AWS data center. AWS splits large physical servers into smaller virtual ones, and each customer's instances are kept apart from everyone else's.
 
-- **AMI** (Amazon Machine Image): the starting disk, like an installation DVD with the operating system ready.
-- **Instance type**: the size. `t3.micro` has 2 small CPUs and 1 GB of memory. The letter is the family (t for burstable, m for general, c for compute, r for memory).
-- **Security group**: a firewall around the instance. By default nothing gets in.
-- **User data**: a script that runs once at first boot, used to install software automatically.
-- **IAM role**: gives the instance permissions without storing passwords on it.
+You can start one in about a minute, use it for an hour and delete it. You pay per second while it runs.
 
-**Metadata and IMDSv2.** Every instance can ask a special internal address (169.254.169.254) about itself: its ID, zone and temporary role credentials. Attackers who trick an app into calling that address can steal credentials. IMDSv2 requires a session token first, which blocks most of those tricks.
+### What you choose when you launch
 
-**No more SSH keys.** The classic way in is SSH on port 22 with a key file. Keys get lost, shared and copied. **Session Manager** instead opens a shell through the AWS API: no open ports, access controlled by IAM, and every session logged. It is like entering a building through the staffed front desk instead of a back door with a copied key.
+| Choice | What it means |
+| --- | --- |
+| AMI | The starting disk image: the operating system and any preinstalled software |
+| Instance type | The size. `t3.micro` has 2 small CPUs and 1 GB of memory |
+| Security group | A firewall around the instance. By default nothing can get in |
+| User data | A script that runs once, the first time the instance starts |
+| IAM role | Permissions for programs on the instance, with no stored password |
+
+In this lab the user data script installs a web server for you. That means every new instance comes up ready, with nobody logging in to set it up.
+
+### The metadata service
+
+Every instance can ask a special internal address about itself: its ID, its zone and temporary credentials from its role. That is convenient, but a bug in a web app could be tricked into fetching those credentials for an attacker. **IMDSv2** makes the instance ask for a short-lived token first, which blocks most of these tricks. Always require it.
+
+### Getting a shell without SSH
+
+The traditional way in is SSH on port 22 with a key file. Keys get copied, shared and forgotten, and an open port 22 is scanned by bots all day.
+
+**Session Manager** opens a shell through AWS instead. Port 22 stays closed, IAM decides who can connect, and every session is logged. You will use it on every server in this course.
 
 | Time | Cost | You need |
 | --- | --- | --- |
