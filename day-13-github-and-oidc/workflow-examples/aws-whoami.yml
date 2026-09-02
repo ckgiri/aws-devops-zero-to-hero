@@ -1,0 +1,25 @@
+# Copy to .github/workflows/aws-whoami.yml in YOUR repository.
+# Proves the workflow can reach AWS with short-lived OIDC credentials. No secrets stored.
+name: AWS who am I
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # needed to request the OIDC token
+  contents: read
+
+jobs:
+  whoami:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::<account-id>:role/aws30-github-deploy
+          aws-region: ap-south-1
+
+      - name: Show identity
+        run: aws sts get-caller-identity --query Arn --output text
