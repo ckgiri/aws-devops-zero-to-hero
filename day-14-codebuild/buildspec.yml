@@ -1,0 +1,37 @@
+version: 0.2
+
+env:
+  variables:
+    APP_DIR: day-14-codebuild/app
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --quiet -r "$APP_DIR/requirements.txt"
+  pre_build:
+    commands:
+      - echo "Commit $CODEBUILD_RESOLVED_SOURCE_VERSION"
+  build:
+    commands:
+      - cd "$APP_DIR" && python -m pytest --junitxml=reports/junit.xml -q
+  post_build:
+    commands:
+      - echo "Build finished with status $CODEBUILD_BUILD_SUCCEEDING"
+
+reports:
+  unit-tests:
+    files:
+      - day-14-codebuild/app/reports/junit.xml
+    file-format: JUNITXML
+
+artifacts:
+  base-directory: day-14-codebuild/app
+  files:
+    - app.py
+    - requirements.txt
+
+cache:
+  paths:
+    - /root/.cache/pip/**/*
