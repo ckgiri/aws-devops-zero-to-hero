@@ -1,0 +1,14 @@
+[Unit]
+Description=AWS Zero to Hero sample app
+After=network.target
+
+[Service]
+User=aws30
+WorkingDirectory=/opt/aws30-app
+Environment=APP_VERSION=v1
+ExecStart=/opt/aws30-app/.venv/bin/gunicorn --bind 0.0.0.0:80 --workers 2 app:app
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
