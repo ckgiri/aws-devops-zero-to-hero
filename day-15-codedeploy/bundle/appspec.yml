@@ -1,0 +1,27 @@
+version: 0.0
+os: linux
+files:
+  - source: /app.py
+    destination: /opt/aws30-app
+  - source: /requirements.txt
+    destination: /opt/aws30-app
+  - source: /aws30-app.service
+    destination: /etc/systemd/system
+file_exists_behavior: OVERWRITE
+hooks:
+  BeforeInstall:
+    - location: scripts/before_install.sh
+      timeout: 120
+      runas: root
+  AfterInstall:
+    - location: scripts/after_install.sh
+      timeout: 300
+      runas: root
+  ApplicationStart:
+    - location: scripts/start.sh
+      timeout: 60
+      runas: root
+  ValidateService:
+    - location: scripts/validate.sh
+      timeout: 120
+      runas: root
