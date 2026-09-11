@@ -4,20 +4,38 @@
 
 A VPC (Virtual Private Cloud) is your own private network inside AWS. You decide its address range, how it is split into subnets and which parts can reach the internet. Today you build one from nothing with public and private subnets across two Availability Zones. By the end you understand where every packet goes and why.
 
-## Theory in plain English
+## How it works
 
-**The private office building.** Picture a VPC as an office building you own inside a huge business park (AWS).
+### Your own private network
 
-- The **CIDR block** (for example `10.20.0.0/16`) is the building's range of room numbers: 65,536 addresses.
-- **Subnets** are floors. Each subnet lives in one Availability Zone and takes a slice of the addresses, such as `10.20.1.0/24` (256 addresses).
-- The **internet gateway** is the main entrance to the street.
-- **Route tables** are the signs in the corridors that tell traffic where to go.
+A **VPC** (Virtual Private Cloud) is a private network that belongs to you inside AWS. Nothing can reach the resources in it unless you allow it.
 
-**Public and private subnets.** A subnet is **public** when its route table sends internet traffic (`0.0.0.0/0`) to the internet gateway. Load balancers live here. A subnet is **private** when it has no such route. Application servers and databases live here, so nobody on the internet can reach them directly.
+A simple way to picture it is an office building:
 
-**Getting out from a private subnet.** Private servers still need updates. A **NAT gateway** sits in a public subnet and lets private servers start connections out, while blocking connections coming in. It is like a mailroom that sends your letters but never lets visitors up to your floor. NAT gateways cost money every hour, so labs make them optional.
+| Network part | In the building |
+| --- | --- |
+| VPC with an address range such as `10.20.0.0/16` | The building, with 65,536 room numbers |
+| Subnet such as `10.20.1.0/24` | One floor, with 256 room numbers |
+| Internet gateway | The main entrance from the street |
+| Route table | The signs in the corridors that tell traffic where to go |
 
-**Why two zones.** Each zone is a separate building with its own power. Putting one public and one private subnet in each of two zones means a fire in one building does not take your app down.
+Each subnet sits in one Availability Zone. Your VPC can have subnets in several zones.
+
+### Public and private subnets
+
+A subnet is **public** when its route table sends internet traffic (`0.0.0.0/0`) to the internet gateway. Things that must be reachable from the internet, such as load balancers, go here.
+
+A subnet is **private** when it has no route to the internet gateway. Application servers and databases go here, so nobody on the internet can connect to them directly.
+
+### How private servers reach the internet
+
+Private servers still need to download updates. A **NAT gateway** sits in a public subnet and lets private servers start connections to the internet, while blocking any connection coming in. It works like a mailroom: your letters go out, but visitors cannot walk up to your floor.
+
+NAT gateways cost money every hour, so the NAT step in this lab is optional.
+
+### Why two Availability Zones
+
+Each zone is a separate data center. With one public and one private subnet in each of two zones, your app keeps running even if a whole zone goes down.
 
 | Time | Cost | You need |
 | --- | --- | --- |
