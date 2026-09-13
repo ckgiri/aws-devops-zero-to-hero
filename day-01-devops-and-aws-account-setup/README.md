@@ -44,6 +44,72 @@ Finally, you will set a **budget alarm**. It emails you if your bill starts to g
 | --- | --- | --- |
 | 90 minutes | Free | An email address, a phone, a payment card |
 
+### Who is responsible for what
+
+AWS and you share the security work. This is called the **shared responsibility model**.
+
+| AWS looks after | You look after |
+| --- | --- |
+| Data center buildings, power, cooling | Who can sign in to your account |
+| Physical servers, disks and network | Firewall rules (security groups) |
+| The virtualization layer | Operating system updates on your EC2 servers |
+| Managed service software (for example the RDS database engine) | Your data, its encryption and backups |
+
+A simple way to remember it: AWS secures the cloud itself, and you secure what you put in it. Most cloud breaches come from the customer side: a public bucket, a leaked key, a wide-open firewall.
+
+### How you pay
+
+| Pricing style | How it works | Example |
+| --- | --- | --- |
+| On-demand | Pay per second or hour, no commitment | A test server for one afternoon |
+| Savings Plans and Reserved | Commit for 1 or 3 years, get a big discount | A database that runs all year |
+| Spot | Use spare capacity cheaply; AWS can take it back | Batch jobs that can restart |
+| Free tier | Small amounts free for new accounts | `t3.micro` hours, 5 GB of S3 |
+
+Some things cost money even when idle: load balancers, NAT gateways, databases and public IP addresses. Every lesson in this course lists its cost before you start, and every lab ends with cleanup.
+
+### Three ways to use AWS
+
+1. **The console**: the website. Good for learning and looking around.
+2. **The CLI**: commands in a terminal, such as `aws s3 ls`. Good for repeating work and scripts.
+3. **Code**: SDKs (Day 10) and infrastructure as code (Days 11 and 12). Good for teams and automation.
+
+All three call the same AWS APIs. Anything you click can also be scripted. This course starts in the console and moves to code as you go.
+
+### Try it: find your way around the console
+
+After you create your account in the lab below, spend five minutes on this tour:
+
+1. Look at the top right corner. The **Region** selector shows where new resources will be created. Pick the Region closest to you and remember it.
+2. Type `billing` in the search bar and open **Billing and Cost Management**. This is where you will check spending.
+3. Search for `IAM` and open it. The dashboard shows security recommendations. A red warning about root MFA is normal until Step 2 of the lab.
+4. Search for `CloudShell` and open it. A terminal opens in your browser, with the AWS CLI already installed and signed in.
+
+In CloudShell, run your first command:
+
+```bash
+aws sts get-caller-identity
+```
+
+You will see something like this:
+
+```json
+{
+    "UserId": "AIDAEXAMPLE",
+    "Account": "111122223333",
+    "Arn": "arn:aws:iam::111122223333:root"
+}
+```
+
+This answers "who am I right now?". You will run it often. If the `Arn` ends in `:root`, you are signed in as the root user. By the end of today it should show your Identity Center role instead.
+
+### Common beginner mistakes
+
+- Using the root user every day. Use it only for the few tasks that need it.
+- Creating access keys "to make the CLI work". Today you set up sign-in without them.
+- Forgetting which Region you used, then thinking resources disappeared. Check the Region selector first.
+- Skipping the budget alarm. Set it before you create anything else.
+
 ## What you will do today
 
 - Understand what DevOps is and where AWS fits.
