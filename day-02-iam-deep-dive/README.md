@@ -48,6 +48,86 @@ Give each person or program only the permissions its job needs. Start small. Whe
 | --- | --- | --- |
 | 2 hours | Free (IAM has no charge) | Day 1 setup |
 
+### ARNs: the full name of a resource
+
+Every AWS resource has an **ARN** (Amazon Resource Name). Policies use ARNs to say exactly which resources they cover.
+
+```text
+arn:aws:s3:::my-reports/2026/july.csv
+arn:aws:ec2:us-east-1:111122223333:instance/i-0abc123def456
+│   │   │   │         │            └ the resource
+│   │   │   │         └ account ID
+│   │   │   └ Region (empty for global services like S3 and IAM)
+│   │   └ service
+│   └ partition (aws)
+└ always "arn"
+```
+
+A `*` is a wildcard. `arn:aws:s3:::my-reports/*` means every object in the `my-reports` bucket.
+
+### Identity policies and resource policies
+
+- An **identity policy** is attached to a user, group or role. It says what *that identity* may do.
+- A **resource policy** is attached to a resource, such as an S3 bucket. It says *who* may use that resource, and can include other AWS accounts.
+
+For a request inside one account, an Allow in either place is enough, unless something denies it. A role also has a **trust policy**: a resource policy that says who may borrow the role.
+
+### Conditions make rules smarter
+
+Conditions add "only if" to a statement:
+
+```json
+{
+  "Effect": "Deny",
+  "Action": "*",
+  "Resource": "*",
+  "Condition": {
+    "StringNotEquals": { "aws:RequestedRegion": ["ap-south-1", "us-east-1"] }
+  }
+}
+```
+
+Read it as: *deny everything outside the two Regions we use*. Other common conditions check MFA (`aws:MultiFactorAuthPresent`), source IP (`aws:SourceIp`) or tags (`aws:ResourceTag/project`).
+
+### Managed and inline policies
+
+| Type | What it is | When to use |
+| --- | --- | --- |
+| AWS managed | Written and updated by AWS, such as `ReadOnlyAccess` | Quick starts and common job roles |
+| Customer managed | Written by you, reusable across identities | Most real permissions |
+| Inline | Embedded in one identity, deleted with it | Rare, one-off cases |
+
+### Try it: test a policy before using it
+
+You can ask IAM what a policy would allow without risking anything. The **policy simulator** does this, and so does this CLI command, run in CloudShell:
+
+```bash
+aws iam simulate-custom-policy \
+  --policy-input-list '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":"s3:GetObject","Resource":"arn:aws:s3:::my-reports/*"}]}' \
+  --action-names s3:GetObject s3:DeleteObject \
+  --resource-arns arn:aws:s3:::my-reports/july.csv \
+  --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output table
+```
+
+Expected result:
+
+```text
+------------------------------------
+|       SimulateCustomPolicy       |
++------------------+---------------+
+|  s3:GetObject    |  allowed      |
+|  s3:DeleteObject |  implicitDeny |
++------------------+---------------+
+```
+
+`implicitDeny` means no statement allowed it, so the default "no" applies. Change the policy to `"Action": "s3:*"`, run it again, and watch `DeleteObject` become `allowed`. That is exactly how over-broad policies sneak in.
+
+### Common beginner mistakes
+
+- Using `"Action": "*"` and `"Resource": "*"` to "just make it work". It grants everything.
+- Forgetting that the bucket ARN (`arn:aws:s3:::my-reports`) and the object ARN (`arn:aws:s3:::my-reports/*`) are different. Listing needs the first; reading files needs the second.
+- Attaching policies to individual users instead of groups or roles. It becomes impossible to review.
+
 ## What you will build
 
 - A least-privilege policy for one S3 bucket.
