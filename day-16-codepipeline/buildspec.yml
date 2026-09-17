@@ -1,0 +1,21 @@
+version: 0.2
+
+# Day 16: test the app from Day 14, then package the Day 15 CodeDeploy bundle.
+env:
+  shell: bash
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12
+    commands:
+      - pip install --quiet -r day-14-codebuild/app/requirements.txt
+  build:
+    commands:
+      - cd day-14-codebuild/app && python -m pytest -q && cd -
+      - sed -i "s/APP_VERSION=v1/APP_VERSION=${CODEBUILD_RESOLVED_SOURCE_VERSION:0:7}/" day-15-codedeploy/bundle/aws30-app.service
+
+artifacts:
+  base-directory: day-15-codedeploy/bundle
+  files:
+    - '**/*'
