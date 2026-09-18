@@ -38,6 +38,70 @@ The traditional way in is SSH on port 22 with a key file. Keys get copied, share
 | --- | --- | --- |
 | 2 hours | One `t3.micro` for about an hour: free tier or a few cents | Days 1 and 2 |
 
+### Instance families in plain words
+
+The name of an instance type tells you a lot. Take `m7g.large`:
+
+| Part | Meaning |
+| --- | --- |
+| `m` | Family: general purpose. Others are `t` (cheap, burstable), `c` (more CPU), `r` (more memory), `g` (GPU) |
+| `7` | Generation. Higher is newer, usually faster and cheaper |
+| `g` | Extra feature: AWS Graviton (ARM) processor. `a` is AMD, `i` is Intel, `d` adds local disk |
+| `large` | Size. Each step up (`xlarge`, `2xlarge`) roughly doubles CPU, memory and price |
+
+`t3.micro` and `t4g.micro` are fine for labs. They earn CPU credits while idle and spend them in short bursts, which suits small websites.
+
+### Instance states and what you pay
+
+| State | What is happening | Do you pay for the instance? |
+| --- | --- | --- |
+| pending | Starting up | No |
+| running | Working | Yes, per second |
+| stopping or stopped | Shut down; disk kept | No (but you still pay for the disk) |
+| terminated | Deleted for good | No |
+
+Stopping is like turning a laptop off: you can start it again later. Terminating is like throwing it away. A new start may give the instance a different public IP address.
+
+### Security groups in one minute
+
+A security group is a list of **allow** rules. For example:
+
+| Direction | Port | Source | Meaning |
+| --- | --- | --- | --- |
+| Inbound | 80 | `0.0.0.0/0` | Anyone can open the website |
+| Outbound | All | `0.0.0.0/0` | The server can download updates |
+
+If no rule allows it, it is blocked. Replies to allowed requests always get through, so you do not need extra rules for them.
+
+### Try it: launch your first instance in the console
+
+Before the scripted lab, launch one by hand to see every setting:
+
+1. Open **EC2**, then **Launch instance**.
+2. Name: `aws30-first`. Image: **Amazon Linux 2023**. Type: `t3.micro`.
+3. Key pair: **Proceed without a key pair**. You will not use SSH.
+4. Network settings: create a security group that allows **HTTP** from anywhere. Do not add SSH.
+5. Advanced details: set **Metadata version** to **V2 only (token required)**.
+6. In **User data**, paste:
+
+   ```bash
+   #!/bin/bash
+   dnf install -y nginx
+   echo "<h1>Hello from $(hostname)</h1>" > /usr/share/nginx/html/index.html
+   systemctl enable --now nginx
+   ```
+
+7. Click **Launch instance**. After about two minutes, open the instance's **Public IPv4 address** in your browser with `http://`.
+
+You should see "Hello from ip-172-...". You just built a web server without logging in to it. Terminate `aws30-first` when you are done, then do the lab, which builds the same thing properly with a role and Session Manager.
+
+### Common beginner mistakes
+
+- Opening port 22 to `0.0.0.0/0`. Bots try to break in within minutes.
+- Stopping instead of terminating, then paying for disks for months.
+- Using `https://` with a server that only listens on port 80. The page just spins.
+- Losing track of instances in other Regions. Check the Region selector.
+
 ## What you will build
 
 A web server on EC2 that you never SSH into. It installs Nginx at boot from user data, requires IMDSv2, and you reach its shell through Systems Manager Session Manager instead of port 22.
