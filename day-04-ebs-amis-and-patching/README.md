@@ -34,6 +34,60 @@ Many teams go one step further. Instead of patching running servers, they build 
 | --- | --- | --- |
 | 2 hours | One `t3.micro`, an 8 GB extra volume, one snapshot and one AMI for about an hour: a few cents | Day 3 (role `aws30-ec2-ssm`) |
 
+### EBS volume types
+
+| Type | Best for | Notes |
+| --- | --- | --- |
+| gp3 | Almost everything: boot disks, apps, small databases | 3,000 IOPS included; raise speed separately from size |
+| io2 | Busy databases that need steady, high IOPS | Expensive; you pay for the IOPS you set |
+| st1 | Big files read in order, such as logs | Cheap per GB, slow for random access |
+| sc1 | Rarely used large data | Cheapest |
+
+IOPS means input and output operations per second: how many small reads and writes the disk can handle. Throughput is how many megabytes per second it can move.
+
+### Instance store and EBS
+
+Some instance types also have **instance store**: disks physically inside the host. They are very fast but **lose all data** when the instance stops or fails. Use them only for temporary files and caches. EBS is the default because the data survives.
+
+### Encryption
+
+You can tick "encrypted" on any volume. Data at rest, snapshots and traffic between the instance and the disk are then encrypted with a KMS key (Day 28), with no change to your app. Turn on **EBS encryption by default** in each Region so you never forget.
+
+### Try it: watch a disk appear inside Linux
+
+Attach a new volume to a running instance (the lab does this), then open a Session Manager shell and look at the disks:
+
+```bash
+lsblk
+```
+
+Example output:
+
+```text
+NAME          MAJ:MIN RM SIZE RO TYPE MOUNTPOINTS
+nvme0n1       259:0    0   8G  0 disk
+└─nvme0n1p1   259:1    0   8G  0 part /
+nvme1n1       259:2    0  10G  0 disk
+```
+
+`nvme1n1` is your new 10 GB disk. It has no file system and is not mounted yet, so Linux cannot store files on it. These commands prepare it:
+
+```bash
+sudo mkfs -t xfs /dev/nvme1n1        # create a file system (erases the disk)
+sudo mkdir /data
+sudo mount /dev/nvme1n1 /data        # attach it to a folder
+df -h /data                          # shows about 10G free
+```
+
+To mount it again automatically after a reboot, add it to `/etc/fstab`. The lab's script does this using the disk's UUID, which stays the same even if the device name changes.
+
+### Common beginner mistakes
+
+- Running `mkfs` on a disk that already has data. It erases everything.
+- Terminating an instance and forgetting extra volumes that were not set to delete with it.
+- Keeping hundreds of old snapshots. Use Data Lifecycle Manager or AWS Backup to delete old ones.
+- Trying to attach a volume to an instance in a different Availability Zone. Copy it through a snapshot instead.
+
 ## What you will build
 
 - An extra EBS volume, formatted and mounted on the instance.
