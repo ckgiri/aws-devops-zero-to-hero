@@ -41,6 +41,78 @@ Each zone is a separate data center. With one public and one private subnet in e
 | --- | --- | --- |
 | 2 hours | Free (VPC, subnets, route tables and internet gateways cost nothing). The optional NAT gateway step is billed hourly. | Day 1 |
 
+### Reading CIDR notation
+
+`10.20.0.0/16` describes a range of addresses. The number after the slash says how many bits are fixed. The smaller the number, the bigger the range.
+
+| CIDR | Addresses | Typical use |
+| --- | --- | --- |
+| `/16` | 65,536 | A whole VPC |
+| `/20` | 4,096 | A large subnet |
+| `/24` | 256 | A normal subnet |
+| `/28` | 16 | The smallest subnet AWS allows |
+
+AWS keeps 5 addresses in every subnet for itself (the network address, the router, DNS, one reserved for the future and the last address). A `/24` subnet gives you 251 usable addresses.
+
+Use private ranges such as `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`. Pick ranges that do not overlap with your office network or other VPCs, or you will not be able to connect them later.
+
+### The default VPC
+
+Every Region comes with a **default VPC** with public subnets in each zone. It is handy for quick tests, and some labs in this course use it to save money. Real workloads use VPCs you design yourself, with private subnets for anything that holds data.
+
+### How a request finds its way
+
+Follow a visitor opening your website:
+
+```text
+Browser → Internet → Internet gateway → Route table of the public subnet
+       → Load balancer (public subnet) → Route table of the private subnet
+       → App server (private subnet) → Database (private subnet)
+```
+
+And a private app server downloading an update:
+
+```text
+App server → Route table of the private subnet (0.0.0.0/0 → NAT gateway)
+          → NAT gateway (public subnet) → Internet gateway → Internet
+```
+
+If any arrow is missing, traffic stops at that point. Most VPC problems are a missing route or a firewall rule, so trace these arrows when something cannot connect.
+
+### Try it: look at the default VPC
+
+Before building your own, inspect the one you already have:
+
+```bash
+aws ec2 describe-vpcs --filters Name=is-default,Values=true \
+  --query 'Vpcs[0].[VpcId,CidrBlock]' --output text
+
+aws ec2 describe-subnets --filters Name=default-for-az,Values=true \
+  --query 'Subnets[].[AvailabilityZone,CidrBlock,MapPublicIpOnLaunch]' --output table
+```
+
+Example output:
+
+```text
+vpc-0a1b2c3d   172.31.0.0/16
+
+-------------------------------------------
+|             DescribeSubnets             |
++-------------+-----------------+---------+
+|  us-east-1a |  172.31.0.0/20  |  True   |
+|  us-east-1b |  172.31.80.0/20 |  True   |
++-------------+-----------------+---------+
+```
+
+`True` in the last column means instances get a public IP automatically: these are public subnets. In the lab you will build a VPC where the private subnets show `False`.
+
+### Common beginner mistakes
+
+- Choosing a VPC range that overlaps another network you need to connect to.
+- Making subnets too small, then running out of addresses when the app grows.
+- Putting a NAT gateway in a private subnet. It must live in a public one.
+- Forgetting to associate a route table with a subnet. Subnets without one use the main route table.
+
 ## What you will build
 
 A production-shaped network: one VPC across two availability zones, with public subnets for load balancers and private subnets for applications. One script builds it, one script removes it.
