@@ -4,6 +4,8 @@
 
 IAM (Identity and Access Management) decides who can do what in your AWS account. Every action, from starting a server to reading a file, is checked against IAM rules first. Today you learn how those rules are written and evaluated. By the end of the day you can write a policy that gives exactly the access needed, and find policies that give too much.
 
+Every AWS API call is checked by IAM. Most cloud breaches involve too much access: a wildcard policy, a leaked key, a role anyone can assume. Getting IAM right early saves you from every later day becoming a security risk.
+
 ## How it works
 
 ### Who can do what
@@ -122,6 +124,19 @@ Expected result:
 
 `implicitDeny` means no statement allowed it, so the default "no" applies. Change the policy to `"Action": "s3:*"`, run it again, and watch `DeleteObject` become `allowed`. That is exactly how over-broad policies sneak in.
 
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Principal | Who is calling: an IAM user, a role session, an AWS service |
+| Identity-based policy | Attached to a user, group or role. Says what it may do. |
+| Resource-based policy | Attached to a resource such as an S3 bucket. Says who may use it. |
+| Trust policy | A resource-based policy on a role. Says who may assume the role. |
+| Permissions boundary | The maximum permissions an identity can ever have |
+| SCP | Service control policy in AWS Organizations. Limits whole accounts. |
+| ARN | Amazon Resource Name, a unique ID like `arn:aws:s3:::my-bucket` |
+| Condition | Extra checks: source IP, MFA present, tag values, time |
+
 ### Common beginner mistakes
 
 - Using `"Action": "*"` and `"Resource": "*"` to "just make it work". It grants everything.
@@ -141,32 +156,6 @@ flowchart LR
     E -->|no Allow| D
     E -->|Allow, no Deny| A[Allowed]
 ```
-
-## Why it matters
-
-Every AWS API call is checked by IAM. Most cloud breaches involve too much access: a wildcard policy, a leaked key, a role anyone can assume. Getting IAM right early saves you from every later day becoming a security risk.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Principal | Who is calling: an IAM user, a role session, an AWS service |
-| Identity-based policy | Attached to a user, group or role. Says what it may do. |
-| Resource-based policy | Attached to a resource such as an S3 bucket. Says who may use it. |
-| Trust policy | A resource-based policy on a role. Says who may assume the role. |
-| Permissions boundary | The maximum permissions an identity can ever have |
-| SCP | Service control policy in AWS Organizations. Limits whole accounts. |
-| ARN | Amazon Resource Name, a unique ID like `arn:aws:s3:::my-bucket` |
-| Condition | Extra checks: source IP, MFA present, tag values, time |
-
-## How evaluation works
-
-1. Everything starts as **implicitly denied**.
-2. AWS gathers every policy that applies: SCPs, permissions boundaries, session policies, identity policies, resource policies.
-3. Any **explicit Deny** ends the evaluation: denied.
-4. Otherwise, the action needs an **Allow**, and nothing above it (SCP, boundary) may leave it out.
-
-Most "Access Denied" errors come from a missing Allow or a resource ARN that does not match.
 
 ## Lab
 

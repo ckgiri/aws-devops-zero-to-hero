@@ -4,6 +4,10 @@
 
 DevOps is a way of working where the people who write software and the people who run it share one goal: ship changes quickly and safely. AWS (Amazon Web Services) rents you computers, storage and networks over the internet, so you never buy hardware. Today you learn what DevOps means in practice and set up an AWS account the way companies do. By the end of the day you have a protected account, a spending alarm and a terminal that can talk to AWS.
 
+In practice that means: code in Git, automated tests, automated deployments, infrastructure written as code, and monitoring that tells you when something breaks.
+
+AWS is where much of that software runs. Every later day builds on the account you set up today, so the setup must be safe. The most common beginner disasters are a leaked access key and a forgotten resource. Today prevents both.
+
 ## How it works
 
 ### What DevOps means
@@ -103,6 +107,18 @@ You will see something like this:
 
 This answers "who am I right now?". You will run it often. If the `Arn` ends in `:root`, you are signed in as the root user. By the end of today it should show your Identity Center role instead.
 
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| DevOps | Development and operations working as one team, with automation |
+| CI | Continuous Integration: every change is built and tested automatically |
+| CD | Continuous Delivery or Deployment: every tested change can be (or is) released automatically |
+| Root user | The email login that created the account. Unlimited power. |
+| MFA | A second sign-in factor: an authenticator app or a security key |
+| IAM Identity Center | AWS's service for human sign-in with short-lived credentials |
+| Region | A geographic area with several data centre groups, such as `ap-south-1` (Mumbai) |
+
 ### Common beginner mistakes
 
 - Using the root user every day. Use it only for the few tasks that need it.
@@ -123,24 +139,6 @@ flowchart LR
     B --> IC[IAM Identity Center<br/>your daily admin user + MFA]
     IC --> CLI[aws sso login<br/>credentials expire in hours]
 ```
-
-## Why it matters
-
-DevOps is a way of working where the same team builds, ships and runs software, using automation to do it often and safely. In practice that means: code in Git, automated tests, automated deployments, infrastructure written as code, and monitoring that tells you when something breaks.
-
-AWS is where much of that software runs. Every later day builds on the account you set up today, so the setup must be safe. The most common beginner disasters are a leaked access key and a forgotten resource. Today prevents both.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| DevOps | Development and operations working as one team, with automation |
-| CI | Continuous Integration: every change is built and tested automatically |
-| CD | Continuous Delivery or Deployment: every tested change can be (or is) released automatically |
-| Root user | The email login that created the account. Unlimited power. |
-| MFA | A second sign-in factor: an authenticator app or a security key |
-| IAM Identity Center | AWS's service for human sign-in with short-lived credentials |
-| Region | A geographic area with several data centre groups, such as `ap-south-1` (Mumbai) |
 
 ## Lab
 

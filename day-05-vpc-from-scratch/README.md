@@ -4,6 +4,8 @@
 
 A VPC (Virtual Private Cloud) is your own private network inside AWS. You decide its address range, how it is split into subnets and which parts can reach the internet. Today you build one from nothing with public and private subnets across two Availability Zones. By the end you understand where every packet goes and why.
 
+Every serious AWS workload runs in a VPC you designed. The default VPC puts every subnet on the internet, which is fine for a quick test and wrong for databases and internal services. Building one by hand once makes Terraform modules (Day 12) and EKS networking (Day 27) understandable instead of magic.
+
 ## How it works
 
 ### Your own private network
@@ -106,6 +108,19 @@ vpc-0a1b2c3d   172.31.0.0/16
 
 `True` in the last column means instances get a public IP automatically: these are public subnets. In the lab you will build a VPC where the private subnets show `False`.
 
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| VPC | Your private network in one region, with a CIDR range such as `10.20.0.0/16` |
+| Subnet | A slice of the VPC range in one availability zone |
+| Route table | Rules for where traffic leaving a subnet goes |
+| Internet gateway | The VPC's door to the internet, for subnets that route to it |
+| Public subnet | Its route table sends `0.0.0.0/0` to the internet gateway |
+| Private subnet | No route to the internet gateway |
+| NAT gateway | Lets private subnets open outbound connections; billed per hour and per GB |
+| VPC endpoint | Private access to AWS services without the internet |
+
 ### Common beginner mistakes
 
 - Choosing a VPC range that overlaps another network you need to connect to.
@@ -135,23 +150,6 @@ flowchart TB
     PRA -.->|optional NAT| PA
     PRB -.->|optional NAT| PA
 ```
-
-## Why it matters
-
-Every serious AWS workload runs in a VPC you designed. The default VPC puts every subnet on the internet, which is fine for a quick test and wrong for databases and internal services. Building one by hand once makes Terraform modules (Day 12) and EKS networking (Day 27) understandable instead of magic.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| VPC | Your private network in one region, with a CIDR range such as `10.20.0.0/16` |
-| Subnet | A slice of the VPC range in one availability zone |
-| Route table | Rules for where traffic leaving a subnet goes |
-| Internet gateway | The VPC's door to the internet, for subnets that route to it |
-| Public subnet | Its route table sends `0.0.0.0/0` to the internet gateway |
-| Private subnet | No route to the internet gateway |
-| NAT gateway | Lets private subnets open outbound connections; billed per hour and per GB |
-| VPC endpoint | Private access to AWS services without the internet |
 
 ## Plan the addresses first
 

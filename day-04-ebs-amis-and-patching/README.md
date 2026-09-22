@@ -4,6 +4,8 @@
 
 An EC2 instance needs disks, and teams need a way to save, copy and rebuild servers. EBS gives instances network disks, snapshots back them up, and AMIs turn a configured server into a reusable template. Today you add a disk, back it up, build a golden image and check for missing patches. By the end you can rebuild a server from a known good copy in minutes.
 
+Servers fail, get patched and get rebuilt. Snapshots are how you back up and copy disks. AMIs are how every new server starts identical. Patching without logging in is how teams keep hundreds of servers current.
+
 ## How it works
 
 ### Disks for your instances
@@ -81,6 +83,18 @@ df -h /data                          # shows about 10G free
 
 To mount it again automatically after a reboot, add it to `/etc/fstab`. The lab's script does this using the disk's UUID, which stays the same even if the device name changes.
 
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| EBS volume | A network disk in one availability zone |
+| gp3 | Default general-purpose SSD. You set IOPS and throughput separately from size. |
+| Snapshot | Point-in-time, incremental backup of a volume, stored regionally |
+| AMI | Snapshots of the volumes plus launch settings |
+| Instance store | Fast disks physically attached to the host. Data is lost on stop. |
+| Run Command | Systems Manager feature that runs a document (script) on many instances |
+| Patch baseline | Rules for which patches are approved, used by Patch Manager |
+
 ### Common beginner mistakes
 
 - Running `mkfs` on a disk that already has data. It erases everything.
@@ -104,22 +118,6 @@ flowchart LR
     I -->|create-image| AMI[Custom AMI]
     AMI -->|run-instances| I2[Identical new instance]
 ```
-
-## Why it matters
-
-Servers fail, get patched and get rebuilt. Snapshots are how you back up and copy disks. AMIs are how every new server starts identical. Patching without logging in is how teams keep hundreds of servers current.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| EBS volume | A network disk in one availability zone |
-| gp3 | Default general-purpose SSD. You set IOPS and throughput separately from size. |
-| Snapshot | Point-in-time, incremental backup of a volume, stored regionally |
-| AMI | Snapshots of the volumes plus launch settings |
-| Instance store | Fast disks physically attached to the host. Data is lost on stop. |
-| Run Command | Systems Manager feature that runs a document (script) on many instances |
-| Patch baseline | Rules for which patches are approved, used by Patch Manager |
 
 ## Lab
 

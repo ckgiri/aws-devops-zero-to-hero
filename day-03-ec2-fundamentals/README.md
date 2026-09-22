@@ -4,6 +4,10 @@
 
 EC2 (Elastic Compute Cloud) gives you virtual servers, called instances, that start in about a minute. You choose the operating system, size and network, and pay per second while it runs. Today you launch a web server that installs itself at boot. You manage it without SSH keys or open ports, the way security teams prefer.
 
+EC2 is the base of most AWS compute. ECS, EKS nodes, Elastic Beanstalk and many managed services run on it. Knowing how an instance is built (AMI, type, network, role, user data, metadata) lets you debug everything above it.
+
+Older tutorials open SSH to the world and download a key file. That is how servers get brute-forced and keys get lost. Session Manager needs no open ports and logs every session.
+
 ## How it works
 
 ### A computer you rent
@@ -95,6 +99,18 @@ Before the scripted lab, launch one by hand to see every setting:
 
 You should see "Hello from ip-172-...". You just built a web server without logging in to it. Terminate `aws30-first` when you are done, then do the lab, which builds the same thing properly with a role and Session Manager.
 
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| AMI | Amazon Machine Image: the disk template the instance boots from |
+| Instance type | CPU, memory and network size, for example `t3.micro` (2 vCPU, 1 GiB) |
+| User data | A script that runs once at first boot, via cloud-init |
+| Instance profile | The wrapper that attaches an IAM role to an instance |
+| IMDS | Instance Metadata Service at `169.254.169.254`. IMDSv2 requires a session token. |
+| Security group | Stateful firewall attached to the instance's network interface |
+| Session Manager | Browser or CLI shell access through the SSM agent, no SSH needed |
+
 ### Common beginner mistakes
 
 - Opening port 22 to `0.0.0.0/0`. Bots try to break in within minutes.
@@ -114,24 +130,6 @@ flowchart LR
     SSM -.-> EC2
     EC2 --- ROLE[Instance profile<br/>AmazonSSMManagedInstanceCore]
 ```
-
-## Why it matters
-
-EC2 is the base of most AWS compute. ECS, EKS nodes, Elastic Beanstalk and many managed services run on it. Knowing how an instance is built (AMI, type, network, role, user data, metadata) lets you debug everything above it.
-
-Older tutorials open SSH to the world and download a key file. That is how servers get brute-forced and keys get lost. Session Manager needs no open ports and logs every session.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| AMI | Amazon Machine Image: the disk template the instance boots from |
-| Instance type | CPU, memory and network size, for example `t3.micro` (2 vCPU, 1 GiB) |
-| User data | A script that runs once at first boot, via cloud-init |
-| Instance profile | The wrapper that attaches an IAM role to an instance |
-| IMDS | Instance Metadata Service at `169.254.169.254`. IMDSv2 requires a session token. |
-| Security group | Stateful firewall attached to the instance's network interface |
-| Session Manager | Browser or CLI shell access through the SSM agent, no SSH needed |
 
 ## Lab
 
