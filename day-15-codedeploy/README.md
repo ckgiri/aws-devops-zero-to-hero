@@ -119,4 +119,4 @@ See [interview.md](interview.md).
 - [Lifecycle event hooks for EC2](https://docs.aws.amazon.com/codedeploy/latest/userguide/reference-appspec-file-structure-hooks.html)
 - [Redeploy and roll back](https://docs.aws.amazon.com/codedeploy/latest/userguide/deployments-rollback-and-redeploy.html)
 
-Previous: [Day 14](../day-14-codebuild/README.md) · Next: Day 16, CodePipeline (coming soon)
+Previous: [Day 14](../day-14-codebuild/README.md) · Next: [Day 16: CodePipeline](../day-16-codepipeline/README.md)
