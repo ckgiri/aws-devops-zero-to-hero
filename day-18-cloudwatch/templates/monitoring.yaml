@@ -1,0 +1,141 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Day 18 - CloudWatch alarms, log metric filter and dashboard for one EC2 web server (aws30)
+
+Parameters:
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+  AlertEmail:
+    Type: String
+
+Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: aws30-alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  AccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws30/nginx/access
+      RetentionInDays: 7
+
+  ErrorLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws30/nginx/error
+      RetentionInDays: 7
+
+  # Counts HTTP 5xx responses in the Nginx combined log format.
+  ServerErrorFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref AccessLogGroup
+      FilterPattern: '[ip, id, user, timestamp, request, status_code=5*, size, ...]'
+      MetricTransformations:
+        - MetricNamespace: AWS30/Web
+          MetricName: Http5xx
+          MetricValue: "1"
+          DefaultValue: 0
+
+  HighCpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: aws30-high-cpu
+      AlarmDescription: CPU above 80% for 10 minutes
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Dimensions:
+        - Name: InstanceId
+          Value: !Ref InstanceId
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: missing
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  StatusCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: aws30-status-check
+      AlarmDescription: Instance failed a status check; recover it
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions:
+        - Name: InstanceId
+          Value: !Ref InstanceId
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions:
+        - !Ref AlertTopic
+        - !Sub arn:aws:automate:${AWS::Region}:ec2:recover
+
+  MemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: aws30-high-memory
+      AlarmDescription: Memory above 85% (needs the CloudWatch agent)
+      Namespace: AWS30/EC2
+      MetricName: mem_used_percent
+      Dimensions:
+        - Name: InstanceId
+          Value: !Ref InstanceId
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  ServerErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: aws30-http-5xx
+      AlarmDescription: More than 5 server errors in 5 minutes
+      Namespace: AWS30/Web
+      MetricName: Http5xx
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: aws30-web
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {"type": "metric", "x": 0, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "CPU %", "region": "${AWS::Region}", "stat": "Average", "period": 300,
+               "metrics": [["AWS/EC2", "CPUUtilization", "InstanceId", "${InstanceId}"]]}},
+            {"type": "metric", "x": 12, "y": 0, "width": 12, "height": 6,
+             "properties": {"title": "Memory and disk %", "region": "${AWS::Region}", "stat": "Average", "period": 300,
+               "metrics": [["AWS30/EC2", "mem_used_percent", "InstanceId", "${InstanceId}"],
+                           [".", "disk_used_percent", ".", "."]]}},
+            {"type": "metric", "x": 0, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "HTTP 5xx", "region": "${AWS::Region}", "stat": "Sum", "period": 300,
+               "metrics": [["AWS30/Web", "Http5xx"]]}},
+            {"type": "alarm", "x": 12, "y": 6, "width": 12, "height": 6,
+             "properties": {"title": "Alarms", "alarms": [
+               "${HighCpuAlarm.Arn}", "${StatusCheckAlarm.Arn}", "${MemoryAlarm.Arn}", "${ServerErrorAlarm.Arn}"]}}
+          ]
+        }
+
+Outputs:
+  DashboardUrl:
+    Value: !Sub https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=aws30-web
+  TopicArn:
+    Value: !Ref AlertTopic
