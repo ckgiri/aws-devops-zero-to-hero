@@ -1,5 +1,106 @@
 # Day 7: Route 53 and DNS for Engineers
 
+## Overview
+
+DNS turns names like `app.example.com` into IP addresses that computers use. Route 53 is AWS's DNS service, and it can also steer traffic between servers. Today you create a private zone, add records and shift traffic gradually with weighted records. By the end you can debug "the name does not resolve" problems with confidence.
+
+Services find each other by name. Load balancers, databases and APIs all change IPs; DNS hides that. Route 53 also does routing decisions: weighted traffic splitting for releases, failover to a standby region, and latency-based routing to the closest region.
+
+## How it works
+
+### How a name becomes an address
+
+When you open `app.example.com`, your computer does not know where it lives. It asks a **resolver** (usually run by your internet provider, or by AWS inside a VPC). The resolver asks, in turn:
+
+```text
+root servers      → "ask the .com servers"
+.com servers      → "ask example.com's name servers (Route 53)"
+Route 53          → "app.example.com is 203.0.113.10"
+```
+
+The resolver passes the answer back and keeps it for the record's **TTL** (time to live), for example 300 seconds. During that time it answers from memory.
+
+### Hosted zones
+
+A **hosted zone** is the set of records for one domain.
+
+| Type | Who can query it | Example |
+| --- | --- | --- |
+| Public | Anyone on the internet | `example.com` for your website |
+| Private | Only the VPCs you attach | `aws30.internal` for internal services |
+
+Private zones let servers use friendly names such as `db.aws30.internal` instead of IP addresses that change.
+
+### Record types you will use
+
+| Record | Points a name to | Example |
+| --- | --- | --- |
+| A | An IPv4 address | `web.aws30.internal → 10.20.1.15` |
+| AAAA | An IPv6 address | `web → 2001:db8::15` |
+| CNAME | Another name | `www.example.com → example.com` |
+| Alias (AWS only) | An AWS resource such as a load balancer or CloudFront | `example.com → d123.cloudfront.net` |
+| MX | Mail servers | `example.com → mail.example.com` |
+| TXT | Text, often for verification | `"v=spf1 include:amazonses.com ~all"` |
+
+Use **Alias** for AWS resources. It works at the top of a domain (where CNAME is not allowed), follows IP changes automatically and is free to query.
+
+### Routing policies
+
+Route 53 can give different answers for the same name:
+
+| Policy | Answers with | Use it for |
+| --- | --- | --- |
+| Simple | One fixed answer | Most records |
+| Weighted | Targets split by percentage | Gradual releases: 90% old, 10% new |
+| Latency | The fastest Region for the user | Apps in several Regions |
+| Failover | Primary, or secondary if the primary is unhealthy | Disaster recovery |
+| Geolocation | A target based on the user's country | Local content or legal rules |
+
+**Health checks** test endpoints every 10 or 30 seconds, so unhealthy targets drop out of answers.
+
+### Try it: ask DNS yourself
+
+`dig` (Linux and macOS) or `nslookup` (Windows) show what DNS returns:
+
+```bash
+dig +short aws.amazon.com
+dig aws.amazon.com | grep -A2 "ANSWER SECTION"
+```
+
+Example output:
+
+```text
+;; ANSWER SECTION:
+aws.amazon.com.   37   IN   CNAME   tp.8e49140c2-frontier.amazon.com.
+```
+
+The number `37` is the remaining TTL in seconds. Run it again and the number goes down. That is the cache counting toward a fresh lookup. When you change a record and "nothing happens", this is why.
+
+Inside a VPC, after the lab creates the private zone, the same command works for internal names:
+
+```bash
+dig +short web.aws30.internal
+```
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Hosted zone | A container of DNS records for one domain |
+| Public hosted zone | Answers queries from the internet |
+| Private hosted zone | Answers only inside the VPCs you associate with it |
+| Alias record | Route 53 extension that points a name (even the zone apex) at an AWS resource such as an ALB or CloudFront; free to query |
+| TTL | How long resolvers cache the answer |
+| Routing policy | Simple, weighted, latency, failover, geolocation, geoproximity, multivalue, IP-based |
+| Health check | Route 53 probes an endpoint and stops returning unhealthy records |
+
+### Common beginner mistakes
+
+- Changing a record with a TTL of 86400 (one day) and expecting the change in minutes. Lower the TTL a day before.
+- Using a CNAME at the top of a domain. Use an Alias record.
+- Creating a private zone but not attaching it to the VPC.
+- Forgetting that the VPC needs **DNS resolution** and **DNS hostnames** turned on.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | A hosted zone is billed monthly, but AWS does not charge for a zone deleted within 12 hours of creation. Delete it today. Queries in this lab cost fractions of a cent. | Day 5 VPC |
@@ -17,22 +118,6 @@ flowchart LR
     PHZ -->|10.20.10.25| APP
     OUT[Anyone outside the VPC] -.->|NXDOMAIN| R2[Public DNS]
 ```
-
-## Why it matters
-
-Services find each other by name. Load balancers, databases and APIs all change IPs; DNS hides that. Route 53 also does routing decisions: weighted traffic splitting for releases, failover to a standby region, and latency-based routing to the closest region.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Hosted zone | A container of DNS records for one domain |
-| Public hosted zone | Answers queries from the internet |
-| Private hosted zone | Answers only inside the VPCs you associate with it |
-| Alias record | Route 53 extension that points a name (even the zone apex) at an AWS resource such as an ALB or CloudFront; free to query |
-| TTL | How long resolvers cache the answer |
-| Routing policy | Simple, weighted, latency, failover, geolocation, geoproximity, multivalue, IP-based |
-| Health check | Route 53 probes an endpoint and stops returning unhealthy records |
 
 ## See real DNS first
 
