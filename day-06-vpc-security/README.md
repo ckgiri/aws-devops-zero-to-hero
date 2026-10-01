@@ -1,5 +1,93 @@
 # Day 6: VPC Security: Security Groups, NACLs and Flow Logs
 
+## Overview
+
+A network needs guards as well as walls. Security groups protect each server, network ACLs protect each subnet, and flow logs record who tried to connect. Today you set up all three for a three-tier app. By the end you can explain why a connection was allowed or blocked.
+
+A VPC alone does not stop traffic between subnets: the local route connects everything. Security groups decide which service may talk to which. NACLs give a blunt subnet-wide block. Flow logs tell you what actually happened when something cannot connect, or when something connects that should not.
+
+## How it works
+
+### Two layers of protection
+
+A VPC gives you walls. Inside those walls you still need guards that decide which connections are allowed. AWS gives you two kinds.
+
+A **security group** guards one network interface: one server, task or database. A **network ACL** guards a whole subnet. The comparison table under Key terms shows the differences side by side.
+
+Most teams do almost everything with security groups and leave network ACLs open, adding a deny rule only when needed.
+
+### Stateful and stateless, with an example
+
+Your browser connects to a web server on port 80. The browser picks a random high port, such as 50123, for the reply.
+
+- A **security group** remembers the connection. The reply to port 50123 goes back without any extra rule.
+- A **network ACL** does not remember. You need an outbound rule that allows ports 1024 to 65535 (the "ephemeral" range) or replies are dropped.
+
+This is the most common reason a new network ACL "breaks everything".
+
+### Security groups that reference each other
+
+A rule can point to another security group instead of an IP address. For a three-tier app:
+
+| Security group | Inbound rule |
+| --- | --- |
+| `alb-sg` | Port 443 from `0.0.0.0/0` (everyone) |
+| `app-sg` | Port 8080 from `alb-sg` |
+| `db-sg` | Port 5432 from `app-sg` |
+
+Now any server in `app-sg` can reach the database, even when servers are replaced and get new IP addresses. Nothing else can, even if it knows the database address.
+
+### Flow logs: who knocked on the door
+
+**VPC flow logs** record each connection attempt: source and destination address, port, protocol, and whether it was `ACCEPT` or `REJECT`. They do not record the content of the traffic.
+
+A flow log line looks like this:
+
+```text
+2 111122223333 eni-0a1b2c 203.0.113.7 10.20.1.15 51544 22 6 1 40 1720000000 1720000060 REJECT OK
+```
+
+Read it as: someone at `203.0.113.7` tried to reach port 22 on `10.20.1.15` and was rejected. You will see many of these from bots scanning the internet.
+
+### Try it: see a security group block and allow
+
+With any running instance that has a web server (Day 3), do this:
+
+1. Open the instance's security group and **remove** the port 80 rule.
+2. Reload the page in your browser. It now spins and times out. A timeout, rather than an error page, usually means a firewall dropped the request.
+3. Add the rule back with source **My IP**. The page works for you, and only for you.
+
+Then check from the CLI which rules a group has:
+
+```bash
+aws ec2 describe-security-groups --group-ids sg-0123456789abcdef0 \
+  --query 'SecurityGroups[0].IpPermissions[].[FromPort,ToPort,IpRanges[].CidrIp|[0],UserIdGroupPairs[].GroupId|[0]]' \
+  --output table
+```
+
+### Key terms
+
+| | Security group | Network ACL |
+| --- | --- | --- |
+| Attached to | Network interface | Subnet |
+| State | Stateful: replies allowed automatically | Stateless: replies need their own rule |
+| Rules | Allow only | Allow and deny, numbered, lowest first |
+| Default | Deny all in, allow all out | Default NACL allows all; custom NACL denies all |
+| Best use | Service-to-service access | Emergency blocks, compliance guardrails |
+
+| Term | Plain meaning |
+| --- | --- |
+| Security group reference | A rule source that is another security group, so membership follows instances |
+| Ephemeral ports | High ports (1024 to 65535) clients use for replies. NACLs must allow them. |
+| Flow log | A record per network flow: source, destination, ports, bytes, ACCEPT or REJECT |
+
+### Common beginner mistakes
+
+- Opening a database port to `0.0.0.0/0` "for testing" and forgetting it.
+- Adding a deny rule to a security group. They cannot deny; use a network ACL.
+- Forgetting the ephemeral port range in network ACL rules.
+- Reading a timeout as "the app is down" when it is really a firewall rule.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | Security groups and NACLs are free. Flow logs to CloudWatch Logs cost a little per GB ingested; a lab produces kilobytes. | Day 5 VPC (`vpc-ids.env`) |
@@ -18,26 +106,6 @@ flowchart LR
     NACL["NACL on public subnets<br/>DENY 203.0.113.0/24"] -.-> ALB
     FL[Flow logs] -.-> CW[(CloudWatch Logs)]
 ```
-
-## Why it matters
-
-A VPC alone does not stop traffic between subnets: the local route connects everything. Security groups decide which service may talk to which. NACLs give a blunt subnet-wide block. Flow logs tell you what actually happened when something cannot connect, or when something connects that should not.
-
-## Core concepts
-
-| | Security group | Network ACL |
-| --- | --- | --- |
-| Attached to | Network interface | Subnet |
-| State | Stateful: replies allowed automatically | Stateless: replies need their own rule |
-| Rules | Allow only | Allow and deny, numbered, lowest first |
-| Default | Deny all in, allow all out | Default NACL allows all; custom NACL denies all |
-| Best use | Service-to-service access | Emergency blocks, compliance guardrails |
-
-| Term | Plain meaning |
-| --- | --- |
-| Security group reference | A rule source that is another security group, so membership follows instances |
-| Ephemeral ports | High ports (1024 to 65535) clients use for replies. NACLs must allow them. |
-| Flow log | A record per network flow: source, destination, ports, bytes, ACCEPT or REJECT |
 
 ## Lab
 
