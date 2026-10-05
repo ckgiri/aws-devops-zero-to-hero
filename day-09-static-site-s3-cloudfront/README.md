@@ -1,5 +1,99 @@
 # Day 9: Static Website With a Private S3 Bucket and CloudFront
 
+## Overview
+
+A static website is just files: HTML, CSS, images and scripts. S3 can hold them and CloudFront, AWS's content delivery network, serves them fast from locations near your users. Today you publish a site over HTTPS while the bucket stays private. By the end you understand caching, origins and why only CloudFront may read the bucket.
+
+Older tutorials turn on "static website hosting" and make the bucket public. That gives you HTTP only, no caching at the edge, and a public bucket. The CloudFront and OAC pattern is what production sites use: HTTPS, global caching, a private origin, and one place to add a WAF and custom domain later.
+
+## How it works
+
+### Why a CDN
+
+Your S3 bucket lives in one Region. A visitor on the other side of the world waits for every file to cross oceans. A **content delivery network (CDN)** keeps copies of your files in many cities so each visitor gets them from nearby.
+
+CloudFront has more than 600 locations. The first request in a city fetches the file from S3 and keeps a copy. Later visitors get the copy, which is faster for them and cheaper for you.
+
+### The parts of a distribution
+
+| Part | Meaning | In this lab |
+| --- | --- | --- |
+| Distribution | Your CloudFront setup with its own domain | `d123abc.cloudfront.net` |
+| Origin | Where files come from | The private S3 bucket |
+| Cache behavior | Rules per path: which origin, which cache policy, HTTP or HTTPS | Default `*` behavior |
+| Cache policy | How long to keep files and what makes them different | `CachingOptimized` |
+| Default root object | File served for `/` | `index.html` |
+
+### What happens on a request
+
+```text
+Visitor → nearest edge location
+   cached and fresh?  yes → return it (a "hit")
+                      no  → fetch from S3 through OAC, store it, return it (a "miss")
+```
+
+The response header `x-cache` tells you which happened: `Hit from cloudfront` or `Miss from cloudfront`.
+
+### Keeping the bucket private with OAC
+
+If the bucket is public, people can skip CloudFront and read it directly. **Origin Access Control (OAC)** lets CloudFront sign its requests to S3. The bucket policy then allows only your distribution:
+
+```json
+{
+  "Effect": "Allow",
+  "Principal": { "Service": "cloudfront.amazonaws.com" },
+  "Action": "s3:GetObject",
+  "Resource": "arn:aws:s3:::aws30-site-111122223333/*",
+  "Condition": { "StringEquals": { "AWS:SourceArn": "arn:aws:cloudfront::111122223333:distribution/E1ABCDEF" } }
+}
+```
+
+The bucket keeps Block Public Access turned on. CloudFront is the only way in.
+
+### Updating the site
+
+Edges keep old copies until they expire. After a deploy you can:
+
+- **Invalidate** paths such as `/index.html` or `/*` so edges fetch fresh copies (the first 1,000 paths a month are free).
+- Or use file names with a version or hash, such as `app.3f9c.js`, so new files never clash with cached ones. This is what most build tools do.
+
+### Try it: watch the cache work
+
+After the lab deploys the site:
+
+```bash
+URL=https://d123abc.cloudfront.net
+curl -sI $URL | grep -i -E "x-cache|age|content-type"
+curl -sI $URL | grep -i -E "x-cache|age|content-type"
+```
+
+The first call often shows `Miss from cloudfront`. The second shows `Hit from cloudfront` and an `age` header counting seconds since the copy was stored. Now try the bucket directly:
+
+```bash
+curl -sI https://aws30-site-<account-id>.s3.amazonaws.com/index.html | head -1
+```
+
+You get `403 Forbidden`. The bucket is private, as intended.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Distribution | A CloudFront configuration with its own `*.cloudfront.net` name |
+| Origin | Where CloudFront fetches content: here, the S3 bucket's REST endpoint |
+| Edge location | A CloudFront site near users that caches responses |
+| OAC | Origin Access Control: CloudFront signs requests to S3, and the bucket policy trusts only that distribution |
+| Cache policy | What makes a cache key and how long objects stay cached |
+| Invalidation | Removing cached copies so the next request fetches fresh content |
+| Default root object | The file served for `/`, usually `index.html` |
+
+### Common beginner mistakes
+
+- Using the S3 *website* endpoint as the origin. It cannot work with OAC; use the bucket's REST endpoint.
+- Forgetting to invalidate and wondering why the old page still shows.
+- Requesting the ACM certificate in a Region other than `us-east-1`.
+- Expecting changes to appear instantly. A new distribution takes a few minutes to deploy.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours (CloudFront deploys take 5 to 15 minutes) | CloudFront has an always-free monthly allowance that covers this lab; S3 storage is a fraction of a cent | Day 8 |
@@ -14,22 +108,6 @@ flowchart LR
     CF -->|"SigV4 signed request (OAC)"| S3[(Private S3 bucket)]
     U -.->|direct S3 URL: 403| S3
 ```
-
-## Why it matters
-
-Older tutorials turn on "static website hosting" and make the bucket public. That gives you HTTP only, no caching at the edge, and a public bucket. The CloudFront and OAC pattern is what production sites use: HTTPS, global caching, a private origin, and one place to add a WAF and custom domain later.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Distribution | A CloudFront configuration with its own `*.cloudfront.net` name |
-| Origin | Where CloudFront fetches content: here, the S3 bucket's REST endpoint |
-| Edge location | A CloudFront site near users that caches responses |
-| OAC | Origin Access Control: CloudFront signs requests to S3, and the bucket policy trusts only that distribution |
-| Cache policy | What makes a cache key and how long objects stay cached |
-| Invalidation | Removing cached copies so the next request fetches fresh content |
-| Default root object | The file served for `/`, usually `index.html` |
 
 ## Lab
 
