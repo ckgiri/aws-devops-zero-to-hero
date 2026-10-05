@@ -1,5 +1,96 @@
 # Day 8: S3 Storage and Security
 
+## Overview
+
+S3 (Simple Storage Service) stores files, called objects, with practically unlimited space and very high durability. It holds backups, logs, website files, data lakes and Terraform state. Today you create a bucket the way security teams expect. By the end your data is private, encrypted, versioned and cleaned up automatically when old.
+
+S3 holds backups, logs, website assets, build artifacts, Terraform state and data lakes. Public bucket mistakes have exposed millions of records. A few settings prevent almost all of them, and lifecycle rules stop storage bills from growing forever.
+
+## How it works
+
+### Buckets, objects and keys
+
+S3 stores **objects** (files plus a little information about them) inside **buckets**.
+
+- A bucket name is unique across all AWS accounts in the world, such as `aws30-data-111122223333`.
+- An object is found by its **key**, which looks like a path: `reports/2026/july.csv`.
+- There are no real folders. The console shows `reports/` as a folder only because keys share that prefix.
+- One object can be up to 5 TB. A bucket can hold any number of objects.
+
+You talk to S3 over HTTPS, using the console, the CLI or code.
+
+```bash
+aws s3 cp july.csv s3://aws30-data-111122223333/reports/2026/july.csv
+aws s3 ls s3://aws30-data-111122223333/reports/ --recursive
+```
+
+### How durable is it?
+
+S3 Standard stores copies in at least three Availability Zones. It is designed for 99.999999999% durability ("eleven nines"). In practice, data in S3 is lost through people, not hardware: someone deletes it, overwrites it or makes it public. The protections below are about people.
+
+### The security checklist for every bucket
+
+| Setting | What it prevents |
+| --- | --- |
+| Block Public Access (on) | Anyone making the bucket or objects public by mistake |
+| Default encryption | Unencrypted data at rest (on by default since 2023) |
+| Bucket policy requiring HTTPS | Data travelling unencrypted |
+| Versioning | Permanent loss from deletes and overwrites |
+| Least-privilege access | Apps and people reading more than they need |
+
+With **versioning**, a delete adds a "delete marker" on top of the object. Remove the marker and the file is back. Overwrites keep the old version too.
+
+### Storage classes
+
+| Class | Good for | Price idea |
+| --- | --- | --- |
+| Standard | Data used often | Highest per GB, no retrieval fee |
+| Intelligent-Tiering | Unknown or changing access | Moves objects between tiers for you |
+| Standard-IA | Read about once a month | Cheaper storage, small retrieval fee |
+| Glacier Instant / Flexible / Deep Archive | Archives and backups | Very cheap storage; retrieval from milliseconds to hours |
+
+A **lifecycle rule** moves objects between classes and deletes them on a schedule. For example: logs move to Standard-IA after 30 days, to Glacier after 90 days, and are deleted after 365 days.
+
+### Try it: break and fix a bucket
+
+After the lab creates a versioned bucket:
+
+```bash
+B=aws30-data-<account-id>
+echo "version one" > note.txt && aws s3 cp note.txt s3://$B/note.txt
+echo "version two" > note.txt && aws s3 cp note.txt s3://$B/note.txt
+aws s3 rm s3://$B/note.txt
+aws s3api list-object-versions --bucket $B --prefix note.txt \
+  --query '{versions:Versions[].[VersionId,IsLatest],markers:DeleteMarkers[].[VersionId,IsLatest]}'
+```
+
+You will see two versions and one delete marker. The file looks deleted, but nothing is lost. Delete the marker to undo the delete:
+
+```bash
+aws s3api delete-object --bucket $B --key note.txt --version-id <marker-version-id>
+aws s3 cp s3://$B/note.txt -    # prints "version two"
+```
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Bucket | Top-level container; name unique across all AWS accounts |
+| Object and key | A file and its full name, such as `logs/2026/07/app.log` |
+| Block Public Access | Four switches that override any policy or ACL trying to make data public |
+| Object Ownership: bucket owner enforced | ACLs disabled; the bucket owner owns every object. The default for new buckets. |
+| Bucket policy | Resource-based JSON policy on the bucket |
+| Versioning | Keeps every version; a delete adds a "delete marker" |
+| Storage class | Price and access trade-off: Standard, Standard-IA, Intelligent-Tiering, Glacier classes |
+| Presigned URL | A time-limited link to one private object |
+
+### Common beginner mistakes
+
+- Turning off Block Public Access to host a website. Use CloudFront (Day 9) instead.
+- Turning on versioning but no lifecycle rule for old versions, so storage grows forever.
+- Trying to delete a versioned bucket that still holds old versions; empty all versions first.
+- Putting secrets or `.env` files in buckets that many people can read.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | A few small objects: fractions of a cent, usually inside free tier | Day 1 |
@@ -16,23 +107,6 @@ flowchart TB
     B --> L[Lifecycle: logs/ to Standard-IA after 30 days, delete after 365]
     B --> E[Default encryption SSE-S3]
 ```
-
-## Why it matters
-
-S3 holds backups, logs, website assets, build artifacts, Terraform state and data lakes. Public bucket mistakes have exposed millions of records. A few settings prevent almost all of them, and lifecycle rules stop storage bills from growing forever.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Bucket | Top-level container; name unique across all AWS accounts |
-| Object and key | A file and its full name, such as `logs/2026/07/app.log` |
-| Block Public Access | Four switches that override any policy or ACL trying to make data public |
-| Object Ownership: bucket owner enforced | ACLs disabled; the bucket owner owns every object. The default for new buckets. |
-| Bucket policy | Resource-based JSON policy on the bucket |
-| Versioning | Keeps every version; a delete adds a "delete marker" |
-| Storage class | Price and access trade-off: Standard, Standard-IA, Intelligent-Tiering, Glacier classes |
-| Presigned URL | A time-limited link to one private object |
 
 ## Lab
 
