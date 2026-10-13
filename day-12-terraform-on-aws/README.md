@@ -1,5 +1,125 @@
 # Day 12: Terraform on AWS
 
+## Overview
+
+Terraform is the most popular infrastructure as code tool. It works with AWS and hundreds of other providers using one language. Today you set up remote state safely, then build and change a small stack. By the end you understand the plan and apply loop that every Terraform team uses.
+
+Terraform is the most common IaC tool in job descriptions. Compared with Day 11, the big new idea is **state**: Terraform keeps a file mapping your code to real resource IDs. Where and how you store that file decides whether a team can work safely together.
+
+## How it works
+
+### How Terraform thinks
+
+Terraform compares three things:
+
+1. **Your code**: the `.tf` files saying what should exist.
+2. **The state**: Terraform's record of what it created last time, with real IDs.
+3. **The real world**: what actually exists in AWS right now.
+
+`terraform plan` shows the difference. `terraform apply` makes reality match the code.
+
+```text
+terraform init     download the AWS provider and set up the backend
+terraform plan     show what will change
+terraform apply    make the change (asks you to type "yes")
+terraform destroy  delete everything this code manages
+```
+
+### Your first resource
+
+```hcl
+terraform {
+  required_providers {
+    aws = { source = "hashicorp/aws", version = "~> 6.0" }
+  }
+}
+
+provider "aws" {
+  region = "ap-south-1"
+}
+
+resource "aws_s3_bucket" "notes" {
+  bucket = "aws30-notes-111122223333"
+}
+
+output "bucket_arn" {
+  value = aws_s3_bucket.notes.arn
+}
+```
+
+`aws_s3_bucket` is the resource type; `notes` is your name for it. Other resources refer to it as `aws_s3_bucket.notes`.
+
+### Reading a plan
+
+```text
+  + resource "aws_s3_bucket" "notes" {        + create
+  ~ resource "aws_instance" "web" {            ~ update in place
+-/+ resource "aws_db_instance" "main" {        destroy and then create (replace!)
+  - resource "aws_eip" "old" {                 - destroy
+Plan: 1 to add, 1 to change, 1 to destroy.
+```
+
+The line to look for is `-/+`. It means the resource will be deleted and created again. For a database, that can mean losing data.
+
+### State: Terraform's memory
+
+State maps your code to real resources, for example `aws_s3_bucket.notes` is the bucket named `aws30-notes-111122223333`. If state is lost, Terraform forgets it owns those resources.
+
+Keep state in S3, never only on a laptop:
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "aws30-tfstate-111122223333"
+    key          = "day-12/terraform.tfstate"
+    region       = "ap-south-1"
+    encrypt      = true
+    use_lockfile = true
+  }
+}
+```
+
+`use_lockfile` (Terraform 1.10 and later) writes a small lock file while someone is applying, so two people cannot change the same state at once.
+
+### Variables, outputs and modules
+
+- **Variables** (`variable "environment" {}`) make code reusable; set them in `terraform.tfvars` or with `-var`.
+- **Outputs** print values after apply and let other stacks read them.
+- **Modules** are folders of Terraform code you can reuse, like functions in programming.
+
+### Try it: the full loop in ten minutes
+
+Save the example above as `main.tf` in an empty folder (change the bucket name), then:
+
+```bash
+terraform init
+terraform plan          # Plan: 1 to add
+terraform apply         # type yes
+terraform state list    # aws_s3_bucket.notes
+```
+
+Add a tag inside the bucket block, `tags = { project = "aws-30-days" }`, and run `terraform plan` again. You see `~ update in place` with one change. Apply it, then run `terraform destroy` to clean up.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Provider | Plugin that talks to an API, here `hashicorp/aws` |
+| Resource | Something Terraform creates and manages |
+| Data source | Something Terraform only reads, like the latest AMI |
+| State | Terraform's record of what it manages, with real IDs |
+| Backend | Where state is stored. `s3` for teams. |
+| Locking | Stops two people applying at once. S3 native locking (`use_lockfile`) needs Terraform 1.10+. |
+| Plan | The diff between code and reality |
+| `default_tags` | Provider-level tags added to every resource |
+
+### Common beginner mistakes
+
+- Committing `terraform.tfstate` or `.terraform/` to Git. State can contain secrets.
+- Running `apply` without reading the plan.
+- Changing resources in the console, then being surprised when Terraform changes them back.
+- Two people applying from laptops without locking.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 to 3 hours | One `t3.micro` and a tiny state bucket: free tier or a few cents. No NAT gateway. | Days 5 and 11, Terraform 1.10+ |
@@ -16,23 +136,6 @@ flowchart LR
 ```
 
 Both configurations pass `terraform fmt -check` and `terraform validate` with Terraform 1.14 and AWS provider 6.x.
-
-## Why it matters
-
-Terraform is the most common IaC tool in job descriptions. Compared with Day 11, the big new idea is **state**: Terraform keeps a file mapping your code to real resource IDs. Where and how you store that file decides whether a team can work safely together.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Provider | Plugin that talks to an API, here `hashicorp/aws` |
-| Resource | Something Terraform creates and manages |
-| Data source | Something Terraform only reads, like the latest AMI |
-| State | Terraform's record of what it manages, with real IDs |
-| Backend | Where state is stored. `s3` for teams. |
-| Locking | Stops two people applying at once. S3 native locking (`use_lockfile`) needs Terraform 1.10+. |
-| Plan | The diff between code and reality |
-| `default_tags` | Provider-level tags added to every resource |
 
 ## Lab
 
