@@ -1,0 +1,10 @@
+{
+  "aws30-orders": [
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#asha"}, "sk": {"S": "PROFILE"}, "name": {"S": "Asha Rao"}, "tier": {"S": "gold"}}}},
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#asha"}, "sk": {"S": "ORDER#2026-07-01#1001"}, "status": {"S": "SHIPPED"}, "created_at": {"S": "2026-07-01T10:00:00Z"}, "total": {"N": "42.50"}}}},
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#asha"}, "sk": {"S": "ORDER#2026-07-09#1007"}, "status": {"S": "PENDING"}, "created_at": {"S": "2026-07-09T08:30:00Z"}, "total": {"N": "18.00"}}}},
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#li"}, "sk": {"S": "PROFILE"}, "name": {"S": "Li Wei"}, "tier": {"S": "silver"}}}},
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#li"}, "sk": {"S": "ORDER#2026-07-05#1004"}, "status": {"S": "PENDING"}, "created_at": {"S": "2026-07-05T14:15:00Z"}, "total": {"N": "99.99"}}}},
+    {"PutRequest": {"Item": {"pk": {"S": "CUSTOMER#li"}, "sk": {"S": "CART"}, "items": {"N": "3"}, "expires_at": {"N": "1767225600"}}}}
+  ]
+}
