@@ -1,0 +1,8 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /notes",
+  "rawPath": "/notes",
+  "headers": {"content-type": "application/json"},
+  "body": "{\"text\": \"First note from sam local invoke\"}",
+  "isBase64Encoded": false
+}
