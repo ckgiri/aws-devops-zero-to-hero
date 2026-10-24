@@ -1,5 +1,96 @@
 # Day 15: Deployments With AWS CodeDeploy
 
+## Overview
+
+Building software is half the job; installing it on servers safely is the other half. AWS CodeDeploy copies your app to servers, runs your install steps and checks that the app is healthy. Today you deploy to an EC2 instance, update it and watch an automatic rollback. By the end deployments are repeatable, recorded and reversible.
+
+Copying files over SSH does not scale and leaves no history. CodeDeploy records every deployment, runs the same hooks on every server, deploys in batches and rolls back on failure. The same model works for Lambda and ECS blue/green deployments.
+
+## How it works
+
+### From build to running app
+
+CodeBuild produced a tested package. Now it needs to get onto servers, replace the old version and start, without someone typing commands on each machine. That is the job of a deployment tool.
+
+### The parts of CodeDeploy
+
+| Part | What it is | In this lab |
+| --- | --- | --- |
+| Agent | A small program on each server that receives instructions | Installed by user data |
+| Application | A name grouping deployments | `aws30-app` |
+| Deployment group | Which servers, which strategy, rollback rules | Instances tagged `Name=aws30-deploy` |
+| Revision | A ZIP in S3 with your code and `appspec.yml` | `bundle-<time>.zip` |
+| Deployment configuration | How many servers at a time | `AllAtOnce` |
+
+### The appspec, explained
+
+```yaml
+version: 0.0
+os: linux
+files:
+  - source: /app.py
+    destination: /opt/aws30-app        # copy app.py here
+hooks:
+  BeforeInstall:
+    - location: scripts/before_install.sh    # install Python, create user
+  AfterInstall:
+    - location: scripts/after_install.sh     # build virtualenv
+  ApplicationStart:
+    - location: scripts/start.sh             # restart the service
+  ValidateService:
+    - location: scripts/validate.sh          # curl /health, fail if not OK
+```
+
+The agent runs the hooks in order. Each script must exit with code 0. Any other code fails the deployment.
+
+### Why ValidateService matters most
+
+Copying files and starting a service can "succeed" even when the app crashes a second later. `ValidateService` checks that the app really answers. In this lab it calls `/health` for up to 60 seconds. If it never gets a good answer, the deployment fails and **automatic rollback** redeploys the last good revision.
+
+### Deployment strategies
+
+| Strategy | How it works | Trade-off |
+| --- | --- | --- |
+| All at once | Update every server together | Fastest; brief outage if it breaks |
+| Half at a time | Update 50%, then the rest | Half capacity during the update |
+| One at a time | Update servers one by one | Slowest; safest |
+| Blue/green | New servers get the new version, traffic switches | Extra servers for a while; instant switch back |
+
+With a load balancer (Day 20), CodeDeploy removes each server from traffic while updating it.
+
+### Try it: read the agent's log
+
+After your first deployment in the lab, open a Session Manager shell on the instance:
+
+```bash
+sudo tail -n 30 /var/log/aws/codedeploy-agent/codedeploy-agent.log
+ls /opt/codedeploy-agent/deployment-root/
+```
+
+The log shows each hook starting and finishing. When a deployment fails, the console says "ScriptFailed", and this log shows which script and its output. Also check the scripts' own output:
+
+```bash
+sudo cat /opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log | tail -20
+```
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Application | Name that groups deployments, with a compute platform: Server, Lambda or ECS |
+| Deployment group | The target servers (by tag or Auto Scaling group) plus the strategy and rollback rules |
+| Revision | A versioned bundle in S3 or GitHub containing `appspec.yml` |
+| `appspec.yml` | Which files go where and which scripts run at each lifecycle hook |
+| Deployment config | How many hosts at a time: `AllAtOnce`, `HalfAtATime`, `OneAtATime` |
+| In-place and blue/green | Update existing servers, or start new servers and switch traffic |
+
+### Common beginner mistakes
+
+- The agent is not installed or not running, so deployments wait forever.
+- Instance tags do not match the deployment group filter.
+- Scripts without `#!/usr/bin/env bash` at the top, or not executable.
+- No `ValidateService` hook, so broken releases are reported as successful.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | About $0.01 per hour for one t3.micro (free tier eligible); CodeDeploy to EC2 is free | Day 14 artifact bucket |
@@ -16,21 +107,6 @@ flowchart LR
     AG --> H1[BeforeInstall] --> H2[AfterInstall] --> H3[ApplicationStart] --> H4[ValidateService]
     H4 -->|fails| RB[Automatic rollback]
 ```
-
-## Why it matters
-
-Copying files over SSH does not scale and leaves no history. CodeDeploy records every deployment, runs the same hooks on every server, deploys in batches and rolls back on failure. The same model works for Lambda and ECS blue/green deployments.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Application | Name that groups deployments, with a compute platform: Server, Lambda or ECS |
-| Deployment group | The target servers (by tag or Auto Scaling group) plus the strategy and rollback rules |
-| Revision | A versioned bundle in S3 or GitHub containing `appspec.yml` |
-| `appspec.yml` | Which files go where and which scripts run at each lifecycle hook |
-| Deployment config | How many hosts at a time: `AllAtOnce`, `HalfAtATime`, `OneAtATime` |
-| In-place and blue/green | Update existing servers, or start new servers and switch traffic |
 
 ## The bundle
 
