@@ -1,5 +1,119 @@
 # Day 14: Continuous Integration With AWS CodeBuild
 
+## Overview
+
+Continuous integration (CI) means every change is built and tested automatically on a clean machine. AWS CodeBuild provides that machine on demand and charges only while it works. Today you write a build recipe that installs dependencies, runs tests and saves the result. By the end a failing test stops a broken change on its own.
+
+CodeBuild gives you that machine per build, with no Jenkins server to patch. You pay per build minute, and it plugs straight into CodePipeline on Day 16.
+
+## How it works
+
+### What continuous integration means
+
+Every time someone pushes code, CI builds it and runs the tests on a clean machine. If anything fails, the team knows within minutes, while the change is still fresh in mind. Problems are caught before they reach users, and "it works on my machine" stops being an excuse.
+
+### How a CodeBuild run works
+
+```text
+start build → fresh container from the build image → download source
+           → install → pre_build → build → post_build
+           → upload artifacts to S3 → send logs to CloudWatch → container deleted
+```
+
+Nothing carries over between builds unless you use the cache. That is what makes results repeatable.
+
+### A buildspec, line by line
+
+```yaml
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      python: 3.12              # pick the language version
+    commands:
+      - pip install -r requirements.txt
+  build:
+    commands:
+      - python -m pytest --junitxml=reports/junit.xml
+
+reports:
+  unit-tests:                   # shows pass/fail counts in the console
+    files: [reports/junit.xml]
+    file-format: JUNITXML
+
+artifacts:
+  files: [app.py, requirements.txt]   # what to keep after the build
+
+cache:
+  paths: ["/root/.cache/pip/**/*"]    # reuse downloads next time
+```
+
+If any command exits with an error, the phase fails and the build is marked **FAILED**.
+
+### Useful built-in variables
+
+| Variable | Contains |
+| --- | --- |
+| `CODEBUILD_RESOLVED_SOURCE_VERSION` | The commit ID being built |
+| `CODEBUILD_BUILD_NUMBER` | Increasing build number |
+| `CODEBUILD_SRC_DIR` | Folder where the source was downloaded |
+| `AWS_REGION` | Region of the build |
+
+Use the commit ID to tag images and artifacts, so you always know which code is inside.
+
+### Secrets in builds
+
+Never write passwords in a buildspec. Reference them instead:
+
+```yaml
+env:
+  parameter-store:
+    DB_URL: /aws30/app/db_url
+  secrets-manager:
+    API_TOKEN: aws30/app/api:token
+```
+
+CodeBuild fetches them with its service role and hides them in logs.
+
+### Try it: run the tests before CodeBuild does
+
+Always run the same commands locally first. If they fail on your machine, they will fail in CodeBuild:
+
+```bash
+cd day-14-codebuild/app
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+python -m pytest -q
+```
+
+Expected:
+
+```text
+..                                                    [100%]
+2 passed in 0.12s
+```
+
+Now change `"ok"` to `"broken"` in `app.py` and run it again. One test fails with a clear message. This is exactly what you will see in the CodeBuild logs and report during the lab.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Project | Settings: source, build image, compute size, service role, artifact location |
+| `buildspec.yml` | The build recipe that lives in your repository |
+| Phases | `install`, `pre_build`, `build`, `post_build`, run in order |
+| Artifacts | Files saved after the build, here a ZIP in S3 |
+| Reports | Test results (JUnit) shown as pass and fail counts in the console |
+| Service role | IAM role CodeBuild assumes; it needs logs, S3 and report permissions |
+
+### Common beginner mistakes
+
+- Wrong indentation in YAML. Use spaces, never tabs.
+- The buildspec path in the project does not match where the file lives.
+- Forgetting to give the service role permission to write logs or artifacts.
+- Installing everything from scratch every build. Turn on caching.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 75 minutes | Free tier: 100 build minutes a month on `BUILD_GENERAL1_SMALL` | Day 13 GitHub repository, AWS CLI |
@@ -16,21 +130,6 @@ flowchart LR
     C --> A[S3 aws30-artifacts-ACCOUNT]
     C --> L[CloudWatch Logs]
 ```
-
-## Why it matters
-
-Continuous integration means every change is built and tested the same way on a clean machine. CodeBuild gives you that machine per build, with no Jenkins server to patch. You pay per build minute, and it plugs straight into CodePipeline on Day 16.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Project | Settings: source, build image, compute size, service role, artifact location |
-| `buildspec.yml` | The build recipe that lives in your repository |
-| Phases | `install`, `pre_build`, `build`, `post_build`, run in order |
-| Artifacts | Files saved after the build, here a ZIP in S3 |
-| Reports | Test results (JUnit) shown as pass and fail counts in the console |
-| Service role | IAM role CodeBuild assumes; it needs logs, S3 and report permissions |
 
 ## The buildspec
 
