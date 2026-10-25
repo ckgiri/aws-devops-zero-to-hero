@@ -1,5 +1,104 @@
 # Day 16: A Full CI/CD Pipeline With AWS CodePipeline
 
+## Overview
+
+A pipeline connects all the steps from a code change to a running release. AWS CodePipeline watches your repository and moves each change through build, approval and deploy. Today you build a four-stage pipeline as one CloudFormation stack. By the end a `git push` releases your app, with a human check before production.
+
+Days 14 and 15 worked, but you had to start each step by hand. A pipeline links them: every change goes through the same tests and the same deployment, and the console shows which commit is in which stage. The approval gate is how many teams control releases to production.
+
+## How it works
+
+### Why connect the steps
+
+On Day 14 you started a build by hand. On Day 15 you started a deployment by hand. In a real team, someone forgets a step, deploys the wrong build, or skips tests "just this once". A pipeline removes the human steps: every change takes the same path, in the same order.
+
+### How a change moves through the pipeline
+
+```text
+git push to main
+  → Source stage    downloads the commit, saves it as artifact SourceOutput
+  → Build stage     CodeBuild tests it and packages BuildOutput
+  → Approve stage   waits for a person to click Approve
+  → Deploy stage    CodeDeploy installs BuildOutput on the servers
+```
+
+Each stage starts only when the one before it succeeded. A failed test in Build stops the change, so nothing broken reaches the servers.
+
+### Artifacts: what moves between stages
+
+Stages do not share a disk. Each action saves its output as a ZIP in the pipeline's S3 **artifact bucket**, and the next action names that artifact as its input. In the template:
+
+```yaml
+- Name: TestAndPackage
+  InputArtifacts:  [{ Name: SourceOutput }]
+  OutputArtifacts: [{ Name: BuildOutput }]
+```
+
+If a stage cannot find its input, check that the names match exactly.
+
+### Connecting to GitHub safely
+
+CodePipeline reaches GitHub through a **connection** (AWS CodeConnections). You approve it once in the browser by installing the AWS Connector app on your repository. After that, no personal access token is stored anywhere. A new connection starts as `PENDING` and must be `AVAILABLE` before the pipeline can use it.
+
+### Approvals and execution modes
+
+A **manual approval** pauses the pipeline. The approver can look at test reports and logs, then approve or reject with a comment. Approvals time out after 7 days.
+
+When several changes arrive close together, the **execution mode** decides what happens:
+
+| Mode | Behavior | Good for |
+| --- | --- | --- |
+| Superseded | A newer change can replace an older one waiting at a stage | Fast-moving apps that always want the latest |
+| Queued | Changes run one by one, in order | Releases where every change must go out |
+| Parallel | Each change runs independently | Feature branches and test environments |
+
+### Try it: follow a run from the CLI
+
+After the lab creates the pipeline, push a small change and watch it:
+
+```bash
+aws codepipeline get-pipeline-state --name aws30-pipeline \
+  --query 'stageStates[].[stageName,latestExecution.status]' --output table
+```
+
+Example while waiting for approval:
+
+```text
+-----------------------------------
+|        GetPipelineState         |
++-----------+---------------------+
+|  Source   |  Succeeded          |
+|  Build    |  Succeeded          |
+|  Approve  |  InProgress         |
+|  Deploy   |  None               |
++-----------+---------------------+
+```
+
+List recent runs and which commit each one carried:
+
+```bash
+aws codepipeline list-pipeline-executions --pipeline-name aws30-pipeline --max-items 5 \
+  --query 'pipelineExecutionSummaries[].[status,sourceRevisions[0].revisionId,startTime]' --output table
+```
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Stage | A column in the pipeline: Source, Build, Approve, Deploy |
+| Action | A task in a stage, run by a provider such as CodeBuild or CodeDeploy |
+| Artifact | Files passed between stages, stored in the pipeline's S3 bucket |
+| Connection | CodeConnections (formerly CodeStar Connections) link to GitHub without tokens |
+| Pipeline type V2 | Git triggers with branch and file filters, variables, per-minute pricing |
+| Execution mode | `QUEUED` runs one change at a time in order; `SUPERSEDED` skips older ones |
+
+### Common beginner mistakes
+
+- Leaving the connection in `PENDING`; the Source stage fails until it is approved.
+- Artifact names that do not match between stages.
+- Pipeline role missing `codebuild:StartBuild` or CodeDeploy permissions.
+- Treating the approval as a rubber stamp. Look at the build report before approving.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | V2 pipelines: first 100 action minutes a month free, then $0.002 per minute; CodeBuild free tier; one t3.micro from Day 15 | Days 14 and 15 |
@@ -17,21 +116,6 @@ flowchart LR
     A -->|Reject| X[Stop]
     D --> E[EC2 aws30-deploy]
 ```
-
-## Why it matters
-
-Days 14 and 15 worked, but you had to start each step by hand. A pipeline links them: every change goes through the same tests and the same deployment, and the console shows which commit is in which stage. The approval gate is how many teams control releases to production.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Stage | A column in the pipeline: Source, Build, Approve, Deploy |
-| Action | A task in a stage, run by a provider such as CodeBuild or CodeDeploy |
-| Artifact | Files passed between stages, stored in the pipeline's S3 bucket |
-| Connection | CodeConnections (formerly CodeStar Connections) link to GitHub without tokens |
-| Pipeline type V2 | Git triggers with branch and file filters, variables, per-minute pricing |
-| Execution mode | `QUEUED` runs one change at a time in order; `SUPERSEDED` skips older ones |
 
 ## Lab
 
