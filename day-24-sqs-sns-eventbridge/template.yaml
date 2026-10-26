@@ -1,0 +1,145 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Day 24 - event-driven order flow with EventBridge, SNS, SQS, a DLQ and Lambda (aws30)
+
+Parameters:
+  AlertEmail:
+    Type: String
+
+Resources:
+  OrdersBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: aws30-orders
+
+  # --- Fan-out target 1: SNS email for large orders ---
+  BigOrderTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: aws30-big-orders
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  BigOrderTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref BigOrderTopic]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref BigOrderTopic
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt BigOrderRule.Arn
+
+  BigOrderRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref OrdersBus
+      EventPattern:
+        source: [aws30.shop]
+        detail-type: [OrderPlaced]
+        detail:
+          total: [{ numeric: [">=", 100] }]
+      Targets:
+        - Id: email
+          Arn: !Ref BigOrderTopic
+          InputTransformer:
+            InputPathsMap:
+              id: $.detail.orderId
+              total: $.detail.total
+            InputTemplate: '"Big order <id> placed for $<total>."'
+
+  # --- Fan-out target 2: every order goes to a queue processed by Lambda ---
+  OrdersDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: aws30-orders-dlq
+      MessageRetentionPeriod: 1209600
+      SqsManagedSseEnabled: true
+
+  OrdersQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: aws30-orders
+      VisibilityTimeout: 60
+      SqsManagedSseEnabled: true
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt OrdersDlq.Arn
+        maxReceiveCount: 3
+
+  OrdersQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref OrdersQueue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sqs:SendMessage
+            Resource: !GetAtt OrdersQueue.Arn
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt AllOrdersRule.Arn
+
+  AllOrdersRule:
+    Type: AWS::Events::Rule
+    Properties:
+      EventBusName: !Ref OrdersBus
+      EventPattern:
+        source: [aws30.shop]
+        detail-type: [OrderPlaced]
+      Targets:
+        - Id: queue
+          Arn: !GetAtt OrdersQueue.Arn
+
+  ConsumerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: aws30-order-consumer
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: consumer.handler
+      CodeUri: src/
+      Timeout: 10
+      ReservedConcurrentExecutions: 5
+      LoggingConfig:
+        LogFormat: JSON
+      Events:
+        Queue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt OrdersQueue.Arn
+            BatchSize: 10
+            MaximumBatchingWindowInSeconds: 5
+            FunctionResponseTypes: [ReportBatchItemFailures]
+
+  DlqAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: aws30-orders-dlq-not-empty
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt OrdersDlq.QueueName
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref BigOrderTopic]
+
+Outputs:
+  BusName:
+    Value: !Ref OrdersBus
+  QueueUrl:
+    Value: !Ref OrdersQueue
+  DlqUrl:
+    Value: !Ref OrdersDlq
