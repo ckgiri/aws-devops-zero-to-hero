@@ -1,0 +1,20 @@
+[
+  {
+    "Source": "aws30.shop",
+    "DetailType": "OrderPlaced",
+    "EventBusName": "aws30-orders",
+    "Detail": "{\"orderId\": \"1001\", \"customer\": \"asha\", \"total\": 42.5}"
+  },
+  {
+    "Source": "aws30.shop",
+    "DetailType": "OrderPlaced",
+    "EventBusName": "aws30-orders",
+    "Detail": "{\"orderId\": \"1002\", \"customer\": \"li\", \"total\": 250}"
+  },
+  {
+    "Source": "aws30.shop",
+    "DetailType": "OrderPlaced",
+    "EventBusName": "aws30-orders",
+    "Detail": "{\"orderId\": \"1003\", \"customer\": \"sam\", \"total\": 12, \"poison\": true}"
+  }
+]
