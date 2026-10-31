@@ -1,0 +1,39 @@
+# Copy to .github/workflows/docker-ecr.yml. Needs an OIDC role (Day 13) allowed to push to aws30-web:
+# ecr:GetAuthorizationToken on "*", and ecr:BatchCheckLayerAvailability, ecr:InitiateLayerUpload,
+# ecr:UploadLayerPart, ecr:CompleteLayerUpload, ecr:PutImage, ecr:BatchGetImage on the repository.
+name: docker-ecr
+
+on:
+  push:
+    branches: [main]
+    paths: ["day-25-docker-and-ecr/app/**"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ECR_PUSH_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: day-25-docker-and-ecr/app
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/aws30-web:${{ github.sha }}
+          build-args: APP_VERSION=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
