@@ -1,5 +1,123 @@
 # Day 17: GitHub Actions CI/CD for Terraform With OIDC
 
+## Overview
+
+Many teams run CI/CD in GitHub Actions instead of AWS developer tools. Today you run Terraform from GitHub Actions: a plan on every pull request, and apply after a reviewer approves. Two IAM roles keep the plan read-only and the apply narrow. By the end, every infrastructure change is visible, reviewed and applied by CI only.
+
+Running `terraform apply` from a laptop works for one person. In a team it means unknown versions, unreviewed changes and shared admin keys. Running Terraform in CI makes every change visible in a pull request, reviewed, and applied by a role that only CI can assume.
+
+## How it works
+
+### The idea in one sentence
+
+Pull requests show a Terraform plan, and merges apply it after a human approves. Nobody runs `terraform apply` from a laptop.
+
+### GitHub Actions basics
+
+A **workflow** is a YAML file in `.github/workflows/`. A minimal one:
+
+```yaml
+name: hello
+on: [push]                     # when to run
+jobs:
+  say-hello:                   # one job
+    runs-on: ubuntu-latest     # a fresh virtual machine
+    steps:
+      - uses: actions/checkout@v4      # a ready-made action
+      - run: echo "Commit $GITHUB_SHA" # a shell command
+```
+
+| Word | Meaning |
+| --- | --- |
+| Event | What starts the workflow: `push`, `pull_request`, a schedule |
+| Job | A group of steps on one runner; jobs run in parallel unless `needs:` links them |
+| Step | One action or shell command |
+| Action | A reusable step, such as `hashicorp/setup-terraform` |
+| Runner | The machine that runs a job |
+| Variables and secrets | Settings stored in the repository; secrets are hidden in logs |
+
+### The flow this lesson builds
+
+```text
+Pull request opened
+  → job plan (role aws30-tf-plan, read-only)
+      terraform fmt -check, init, validate, plan
+      plan posted as a PR comment
+
+Merged to main
+  → job plan again
+  → job apply  (environment: production)
+      waits for a reviewer → role aws30-tf-apply → terraform apply
+```
+
+### Why two roles
+
+A pull request can come from any branch, and its workflow file could be edited by whoever opened it. So the plan role is **read-only**: even a malicious change cannot create or delete anything.
+
+The apply role can change resources, but its trust policy accepts only this `sub`:
+
+```text
+repo:<owner>/<repo>:environment:production
+```
+
+GitHub puts that value in the token only when a job uses the `production` environment, and the environment requires an approval and allows only `main`. So the only path to the apply role goes through a reviewed merge and a human approval.
+
+### Reading a plan comment
+
+```text
+Terraform will perform the following actions:
+
+  # aws_s3_bucket.reports will be created
+  + resource "aws_s3_bucket" "reports" {
+      + bucket = "aws30-gha-production-111122223333"
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+```
+
+Reviewers check two things: is this what the pull request claims to do, and is anything being destroyed or replaced that should not be?
+
+### Try it: a safe first workflow
+
+Before the Terraform workflow, check that OIDC works with a read-only call. Create `.github/workflows/whoami.yml`:
+
+```yaml
+name: whoami
+on: workflow_dispatch
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: aws sts get-caller-identity
+```
+
+Run it from the **Actions** tab with **Run workflow**. The log should show an ARN ending in `assumed-role/aws30-tf-plan/...`. If this works, the Terraform workflow will authenticate too.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Plan and apply split | Plan is safe to run on any pull request; apply changes real resources |
+| GitHub environment | Named target with protection rules such as required reviewers |
+| OIDC `sub` for environments | `repo:<owner>/<repo>:environment:production`, used to lock the apply role |
+| `concurrency` | Stops two workflows from changing the same state at the same time |
+| `-lock=false` on plan | The read-only plan role cannot write the S3 lock file; apply still locks |
+| Repository variables | Non-secret settings such as role ARNs, stored in Settings, Variables |
+
+### Common beginner mistakes
+
+- Missing `permissions: id-token: write` at workflow or job level.
+- Apply job without `environment: production`, so the role refuses it.
+- Plan failing on the state lock: the read-only role cannot write the lock file, so plan uses `-lock=false`.
+- Forgetting the `paths` filter, so every commit runs Terraform.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | Free: GitHub Actions minutes on public repositories, one empty S3 bucket | Day 12 state bucket, Day 13 OIDC provider |
@@ -17,21 +135,6 @@ flowchart TB
     G --> A[Job apply: role aws30-tf-apply]
     A --> S3[(State in S3 with use_lockfile)]
 ```
-
-## Why it matters
-
-Running `terraform apply` from a laptop works for one person. In a team it means unknown versions, unreviewed changes and shared admin keys. Running Terraform in CI makes every change visible in a pull request, reviewed, and applied by a role that only CI can assume.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Plan and apply split | Plan is safe to run on any pull request; apply changes real resources |
-| GitHub environment | Named target with protection rules such as required reviewers |
-| OIDC `sub` for environments | `repo:<owner>/<repo>:environment:production`, used to lock the apply role |
-| `concurrency` | Stops two workflows from changing the same state at the same time |
-| `-lock=false` on plan | The read-only plan role cannot write the S3 lock file; apply still locks |
-| Repository variables | Non-secret settings such as role ARNs, stored in Settings, Variables |
 
 ## Lab
 
