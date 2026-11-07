@@ -1,0 +1,22 @@
+# Day 27: EKS cluster with EKS Auto Mode (AWS manages nodes, load balancing and storage).
+# Create:  eksctl create cluster -f cluster.yaml   (about 15 minutes)
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: aws30-eks
+  region: us-east-1
+  version: "1.33"
+  tags:
+    Project: aws30
+
+autoModeConfig:
+  enabled: true
+
+addons:
+  - name: metrics-server
+
+cloudWatch:
+  clusterLogging:
+    enableTypes: ["api", "audit", "authenticator"]
+    logRetentionInDays: 7
