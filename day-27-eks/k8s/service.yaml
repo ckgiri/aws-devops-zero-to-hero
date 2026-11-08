@@ -1,0 +1,16 @@
+# EKS Auto Mode creates an internet-facing Network Load Balancer for this Service.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: aws30
+  annotations:
+    service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+spec:
+  type: LoadBalancer
+  loadBalancerClass: eks.amazonaws.com/nlb
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 8080
