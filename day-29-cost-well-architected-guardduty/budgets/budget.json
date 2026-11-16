@@ -1,0 +1,13 @@
+{
+  "BudgetName": "aws30-monthly",
+  "BudgetLimit": { "Amount": "10", "Unit": "USD" },
+  "BudgetType": "COST",
+  "TimeUnit": "MONTHLY",
+  "CostFilters": {},
+  "CostTypes": {
+    "IncludeCredit": false,
+    "IncludeRefund": false,
+    "IncludeTax": true,
+    "IncludeSupport": true
+  }
+}
