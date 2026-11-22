@@ -1,5 +1,95 @@
 # Day 25: Containers With Docker and Amazon ECR
 
+## Overview
+
+A container packages an app with everything it needs to run, so it behaves the same on a laptop, in CI and in production. Docker builds and runs containers, and Amazon ECR stores their images privately in AWS. Today you build a small, secure image and push it to ECR, by hand and from CI. By the end you have the image that Days 26 and 27 run.
+
+Containers package an app with its runtime, so it runs the same on a laptop, in CI and in production. ECS (Day 26) and EKS (Day 27) both start from an image in a registry. Small, non-root, scanned images reduce attack surface, start faster and cost less to store.
+
+## How it works
+
+### Why containers
+
+Apps break when environments differ: another Python version, a missing system library, a different setting. A container image carries the app **and** everything it needs, so it runs the same everywhere.
+
+| | Virtual machine | Container |
+| --- | --- | --- |
+| Contains | Full operating system plus app | App plus libraries; shares the host kernel |
+| Starts in | Minutes | Seconds |
+| Size | Gigabytes | Megabytes to a few hundred MB |
+| Isolation | Strong (separate kernel) | Good (separate processes, filesystem, network) |
+
+### A Dockerfile, explained
+
+```dockerfile
+FROM python:3.13-slim                 # start from a small Python image
+WORKDIR /app                          # work in /app inside the image
+COPY requirements.txt .               # copy the dependency list first...
+RUN pip install --no-cache-dir -r requirements.txt   # ...so this layer is cached
+COPY app.py .                         # code changes only rebuild from here
+USER 10001                            # do not run as root
+EXPOSE 8080                           # documents the port
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "app:app"]   # what runs at start
+```
+
+Each instruction creates a **layer**. Docker reuses unchanged layers, so the order matters: things that change rarely go first, your code goes last.
+
+### Everyday Docker commands
+
+| Command | What it does |
+| --- | --- |
+| `docker build -t aws30-web:dev .` | Build an image from the Dockerfile in this folder |
+| `docker images` | List local images and sizes |
+| `docker run -d -p 8080:8080 --name web aws30-web:dev` | Start a container, map port 8080 |
+| `docker ps` | List running containers |
+| `docker logs -f web` | Follow its output |
+| `docker exec -it web sh` | Open a shell inside it |
+| `docker stop web && docker rm web` | Stop and remove it |
+
+### Images, tags and registries
+
+An image name has three parts:
+
+```text
+111122223333.dkr.ecr.us-east-1.amazonaws.com / aws30-web : a1b2c3d
+└──────────── registry ─────────────────────┘ └ repo ┘   └ tag ┘
+```
+
+**ECR** is the registry. Tag images with the Git commit, not `latest`, so every running container can be traced to exact code. With **immutable tags**, a tag can never be overwritten.
+
+### Try it: build, run and look inside
+
+```bash
+cd day-25-docker-and-ecr/app
+docker build -t aws30-web:dev .
+docker run -d -p 8080:8080 -e APP_VERSION=dev --name web aws30-web:dev
+curl -s localhost:8080/health
+docker exec web id
+docker history aws30-web:dev --format '{{.Size}}\t{{.CreatedBy}}' | head
+docker stop web && docker rm web
+```
+
+`id` prints `uid=10001`: the app is not root. `docker history` lists the layers and their sizes, so you can see which step makes the image big. Change one line in `app.py` and build again: Docker reports `CACHED` for the dependency install and only rebuilds the last layers.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Image and container | Image: read-only template in layers. Container: a running instance of it |
+| Layer cache | Unchanged steps are reused; copy `requirements.txt` before code so dependency installs are cached |
+| Multi-stage build | Build tools stay in the first stage; the final image has only runtime files |
+| Non-root user | Limits damage if the app is compromised; many platforms require it |
+| Tag and digest | Tag is a name (`a1b2c3d`); digest (`sha256:...`) is the exact content |
+| Immutable tags | A tag cannot be overwritten, so `a1b2c3d` always means the same image |
+| Basic and enhanced scanning | CVE scan on push; enhanced uses Amazon Inspector continuously |
+
+### Common beginner mistakes
+
+- Copying all code before installing dependencies, so every change reinstalls everything.
+- Forgetting `.dockerignore`, so `.git`, `.venv` and secrets end up in the image.
+- Running as root because the base image does.
+- Building on an ARM laptop and running on x86 servers: `exec format error`. Use `--platform linux/amd64`.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 75 minutes | ECR storage $0.10 per GB a month (free tier 500 MB private for 12 months); basic scanning free | Docker Desktop or Docker Engine, AWS CLI |
@@ -18,22 +108,6 @@ flowchart LR
     GH[GitHub Actions + OIDC] -->|build-push-action| R
     R --> N[Day 26 ECS, Day 27 EKS]
 ```
-
-## Why it matters
-
-Containers package an app with its runtime, so it runs the same on a laptop, in CI and in production. ECS (Day 26) and EKS (Day 27) both start from an image in a registry. Small, non-root, scanned images reduce attack surface, start faster and cost less to store.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Image and container | Image: read-only template in layers. Container: a running instance of it |
-| Layer cache | Unchanged steps are reused; copy `requirements.txt` before code so dependency installs are cached |
-| Multi-stage build | Build tools stay in the first stage; the final image has only runtime files |
-| Non-root user | Limits damage if the app is compromised; many platforms require it |
-| Tag and digest | Tag is a name (`a1b2c3d`); digest (`sha256:...`) is the exact content |
-| Immutable tags | A tag cannot be overwritten, so `a1b2c3d` always means the same image |
-| Basic and enhanced scanning | CVE scan on push; enhanced uses Amazon Inspector continuously |
 
 ## Lab
 
