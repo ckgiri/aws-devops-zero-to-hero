@@ -1,5 +1,101 @@
 # Day 26: Running Containers on Amazon ECS With Fargate
 
+## Overview
+
+Running one container on a laptop is easy; running many copies reliably in production is not. Amazon ECS starts, watches, replaces and scales containers for you, and Fargate runs them without any servers to manage. Today you run the Day 25 image as a load-balanced service. You release new versions with no downtime and watch a bad release roll back on its own.
+
+ECS is AWS's own container orchestrator: no control plane to pay for or upgrade. With Fargate there are no servers either; you pay per task vCPU and memory. Many teams run production on ECS because it is simpler than Kubernetes and integrates tightly with ALB, IAM and CloudWatch.
+
+## How it works
+
+### What an orchestrator does
+
+Running `docker run` on one machine is easy. In production you need many copies, spread across zones, restarted when they crash, replaced when you release, connected to a load balancer and scaled with traffic. An **orchestrator** does all of that. ECS is AWS's orchestrator.
+
+### How the ECS pieces fit
+
+```text
+Cluster aws30-cluster
+└─ Service aws30-web  (desired count 2, rolling deployments, circuit breaker)
+   ├─ Task (revision 3)  10.20.11.24  zone a  → registered in target group
+   └─ Task (revision 3)  10.20.12.37  zone b  → registered in target group
+Task definition aws30-web:3
+   image 111122223333.dkr.ecr.us-east-1.amazonaws.com/aws30-web:a1b2c3d
+   cpu 256, memory 512, port 8080, logs → /ecs/aws30-web
+```
+
+You never start tasks by hand in production. You change the task definition and update the service; the service does the rest.
+
+### A task definition, in short
+
+```json
+{
+  "family": "aws30-web",
+  "cpu": "256", "memory": "512",
+  "networkMode": "awsvpc",
+  "executionRoleArn": "arn:aws:iam::111122223333:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::111122223333:role/aws30-web-task",
+  "containerDefinitions": [{
+    "name": "web",
+    "image": "111122223333.dkr.ecr.us-east-1.amazonaws.com/aws30-web:a1b2c3d",
+    "portMappings": [{ "containerPort": 8080 }],
+    "environment": [{ "name": "APP_VERSION", "value": "v1" }],
+    "logConfiguration": { "logDriver": "awslogs",
+      "options": { "awslogs-group": "/ecs/aws30-web", "awslogs-region": "us-east-1", "awslogs-stream-prefix": "web" } }
+  }]
+}
+```
+
+Fargate sizes come in fixed pairs. 0.25 vCPU allows 0.5, 1 or 2 GB of memory. 1 vCPU allows 2 to 8 GB.
+
+### What happens during a deployment
+
+```text
+new task definition revision registered
+→ service starts 2 new tasks (max 200%)
+→ waits until the load balancer marks them healthy
+→ drains and stops 2 old tasks (min healthy 100%)
+→ deployment COMPLETED
+```
+
+If new tasks keep failing to start or pass health checks, the **circuit breaker** marks the deployment `FAILED` and returns to the previous revision.
+
+### Try it: look at what is running
+
+After the lab deploys the service:
+
+```bash
+aws ecs list-tasks --cluster aws30-cluster --service-name aws30-web --query taskArns --output text
+TASK=$(aws ecs list-tasks --cluster aws30-cluster --service-name aws30-web --query 'taskArns[0]' --output text)
+aws ecs describe-tasks --cluster aws30-cluster --tasks $TASK \
+  --query 'tasks[0].[lastStatus,healthStatus,availabilityZone,taskDefinitionArn]' --output table
+aws ecs stop-task --cluster aws30-cluster --task $TASK --reason "self-healing test"
+aws ecs describe-services --cluster aws30-cluster --services aws30-web \
+  --query 'services[0].events[:3].message' --output text
+```
+
+After the stop, the service events say it started a new task to replace the stopped one. Within a minute the service is back to 2 running tasks, and the website never went down.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Cluster | Logical group of services and tasks |
+| Task definition | Blueprint: image, CPU, memory, ports, environment, logs, roles. Versioned as revisions |
+| Task | One running copy of a task definition |
+| Service | Keeps N tasks running, registers them with the load balancer, deploys new revisions |
+| Fargate and EC2 launch types | Fargate: AWS runs the hosts. EC2: you manage the instances, cheaper at scale |
+| Execution role and task role | Execution role: ECS pulls images and writes logs. Task role: what your code may call |
+| `awsvpc` networking | Each task gets its own network interface and security group |
+| Circuit breaker | Stops a failing deployment and rolls back to the last working revision |
+
+### Common beginner mistakes
+
+- Confusing the execution role (pull image, write logs) with the task role (app permissions).
+- Tasks in private subnets without NAT or VPC endpoints, so the image cannot be pulled.
+- Container port in the task definition not matching the target group port.
+- Choosing a CPU and memory pair Fargate does not support.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 90 minutes | Two tasks of 0.25 vCPU / 0.5 GB about $0.025 per hour, ALB about $0.0225 per hour. About $0.10 for a 2-hour lab. **Delete when done** | Image in ECR from Day 25, default VPC |
@@ -22,23 +118,6 @@ flowchart LR
     ECR[(ECR aws30-web)] -->|pull| T1 & T2
     T1 & T2 --> L[CloudWatch Logs /ecs/aws30-web]
 ```
-
-## Why it matters
-
-ECS is AWS's own container orchestrator: no control plane to pay for or upgrade. With Fargate there are no servers either; you pay per task vCPU and memory. Many teams run production on ECS because it is simpler than Kubernetes and integrates tightly with ALB, IAM and CloudWatch.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Cluster | Logical group of services and tasks |
-| Task definition | Blueprint: image, CPU, memory, ports, environment, logs, roles. Versioned as revisions |
-| Task | One running copy of a task definition |
-| Service | Keeps N tasks running, registers them with the load balancer, deploys new revisions |
-| Fargate and EC2 launch types | Fargate: AWS runs the hosts. EC2: you manage the instances, cheaper at scale |
-| Execution role and task role | Execution role: ECS pulls images and writes logs. Task role: what your code may call |
-| `awsvpc` networking | Each task gets its own network interface and security group |
-| Circuit breaker | Stops a failing deployment and rolls back to the last working revision |
 
 ## Lab
 
