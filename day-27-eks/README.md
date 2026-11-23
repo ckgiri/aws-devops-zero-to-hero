@@ -1,5 +1,123 @@
 # Day 27: Kubernetes on AWS With Amazon EKS
 
+## Overview
+
+Kubernetes is the most widely used platform for running containers, and Amazon EKS runs it for you on AWS. With EKS Auto Mode, AWS also manages the worker nodes, load balancers and storage. Today you deploy the Day 25 image as a hardened Kubernetes app with probes and autoscaling. By the end you can read and write the Kubernetes objects used on almost every team.
+
+Kubernetes is the most common container platform in job ads. EKS runs the control plane for you across three zones. Auto Mode goes further and manages nodes, so you can focus on the Kubernetes objects every team uses: Deployments, Services, probes, autoscaling and security contexts.
+
+## How it works
+
+### Kubernetes in one picture
+
+```text
+You: kubectl apply -f deployment.yaml   ("I want 2 pods of web:v1")
+        │
+        ▼
+Control plane (run by EKS)
+  API server ── stores desired state in etcd
+  Scheduler  ── picks a node for each pod
+  Controllers ── keep checking: desired 2, running 1? start one more
+        │
+        ▼
+Nodes (run by EKS Auto Mode)
+  node A: pod web-7d9f-abc
+  node B: pod web-7d9f-xyz
+```
+
+You describe **what** you want. Kubernetes keeps working until reality matches, and keeps fixing it when something drifts.
+
+### The objects in this lesson
+
+| Object | What it does | File |
+| --- | --- | --- |
+| Namespace | A named area for related objects, with its own rules | `namespace.yaml` |
+| Deployment | Keeps N identical pods running; rolls out new versions | `deployment.yaml` |
+| Pod | One or more containers that share a network address | created by the Deployment |
+| Service | One stable name and address for the pods; can create an AWS load balancer | `service.yaml` |
+| HorizontalPodAutoscaler | Changes the pod count based on CPU | `hpa.yaml` |
+| PodDisruptionBudget | Keeps at least N pods up during node maintenance | `hpa.yaml` |
+
+### Labels connect everything
+
+Kubernetes objects find each other through **labels**, not names:
+
+```yaml
+# Deployment: pods get this label
+template:
+  metadata:
+    labels: { app: web }
+
+# Service: sends traffic to pods with this label
+selector:
+  app: web
+```
+
+If the labels do not match, the Service has no endpoints and traffic goes nowhere. This is a very common first mistake.
+
+### Probes and resources
+
+```yaml
+readinessProbe:            # ready for traffic?
+  httpGet: { path: /health, port: 8080 }
+livenessProbe:             # still alive, or restart it?
+  httpGet: { path: /health, port: 8080 }
+  initialDelaySeconds: 10
+resources:
+  requests: { cpu: 100m, memory: 128Mi }   # reserved; used for scheduling and HPA math
+  limits:   { memory: 256Mi }              # above this, the container is killed (OOMKilled)
+```
+
+`100m` means 0.1 of a CPU core.
+
+### kubectl commands you will use daily
+
+| Command | Shows or does |
+| --- | --- |
+| `kubectl get pods -n aws30 -o wide` | Pods, their status and nodes |
+| `kubectl describe pod <name> -n aws30` | Details and recent events (start here when debugging) |
+| `kubectl logs <pod> -n aws30 --previous` | Logs of the last crashed container |
+| `kubectl rollout status deploy/web -n aws30` | Progress of a rollout |
+| `kubectl rollout undo deploy/web -n aws30` | Go back to the previous version |
+| `kubectl get events -n aws30 --sort-by=.lastTimestamp` | What happened recently |
+
+### Try it: break it and read the clues
+
+After the lab deploys the app, set an image tag that does not exist:
+
+```bash
+kubectl -n aws30 set image deployment/web web=nginx:does-not-exist
+kubectl -n aws30 get pods
+kubectl -n aws30 describe pod $(kubectl -n aws30 get pods -o name | tail -1 | cut -d/ -f2) | tail -5
+```
+
+The new pod shows `ImagePullBackOff`, and the events say the image was not found. The old pods keep running because the rollout waits for new pods to become ready (`maxUnavailable: 0`). Fix it with:
+
+```bash
+kubectl -n aws30 rollout undo deployment/web
+```
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Control plane | API server, scheduler and etcd; run by EKS |
+| Node | EC2 instance that runs pods; Auto Mode picks types and replaces them |
+| Pod | One or more containers sharing a network address |
+| Deployment | Keeps N identical pods running and rolls out changes |
+| Service | Stable address for a set of pods; type `LoadBalancer` creates an AWS load balancer |
+| Readiness and liveness probes | Readiness: send traffic? Liveness: restart the container? |
+| Requests and limits | Requests reserve resources for scheduling; limits cap use |
+| HPA | Changes replica count from metrics such as CPU (needs metrics-server) |
+| Pod Identity | Gives pods IAM roles without node-wide permissions |
+
+### Common beginner mistakes
+
+- Labels in the Service selector that do not match the pod labels.
+- No resource requests, so the HPA cannot calculate CPU percentage.
+- A liveness probe stricter than readiness, causing restart loops during slow starts.
+- Deleting the cluster before the Service, leaving an orphaned load balancer.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 2 hours | Control plane $0.10 per hour, Auto Mode nodes (EC2 plus a management fee), NLB about $0.0225 per hour. About $0.50 for the lab. **Delete the same day** | [eksctl](https://eksctl.io), [kubectl](https://kubernetes.io/docs/tasks/tools/), the Day 25 image |
@@ -23,24 +141,6 @@ flowchart LR
     H --> D
     ECR[(ECR aws30-web)] --> D
 ```
-
-## Why it matters
-
-Kubernetes is the most common container platform in job ads. EKS runs the control plane for you across three zones. Auto Mode goes further and manages nodes, so you can focus on the Kubernetes objects every team uses: Deployments, Services, probes, autoscaling and security contexts.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Control plane | API server, scheduler and etcd; run by EKS |
-| Node | EC2 instance that runs pods; Auto Mode picks types and replaces them |
-| Pod | One or more containers sharing a network address |
-| Deployment | Keeps N identical pods running and rolls out changes |
-| Service | Stable address for a set of pods; type `LoadBalancer` creates an AWS load balancer |
-| Readiness and liveness probes | Readiness: send traffic? Liveness: restart the container? |
-| Requests and limits | Requests reserve resources for scheduling; limits cap use |
-| HPA | Changes replica count from metrics such as CPU (needs metrics-server) |
-| Pod Identity | Gives pods IAM roles without node-wide permissions |
 
 ## Lab
 
