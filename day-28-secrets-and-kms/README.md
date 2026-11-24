@@ -1,5 +1,100 @@
 # Day 28: Secrets Manager, Parameter Store and KMS
 
+## Overview
+
+Applications need passwords, API keys and settings, and those must never sit in code or Git. AWS Secrets Manager and Parameter Store keep them safe, and AWS KMS manages the encryption keys underneath. Today you store a secret and settings, read them from code and see how encryption keys protect data. By the end you know where every kind of secret belongs.
+
+Passwords in code, `.env` files committed to Git and plain environment variables are among the most common causes of breaches. AWS gives you a managed place for secrets, encryption keys you control, and an audit trail of every use. Every earlier day that needed a secret (RDS on Day 21, ECS on Day 26) should read it from here.
+
+## How it works
+
+### Where secrets should not live
+
+| Place | Why it is risky |
+| --- | --- |
+| Source code | Everyone with repo access sees it; it stays in Git history forever |
+| `.env` file in Git | Same as code, and often copied around |
+| Plain environment variables in a task definition | Visible to anyone who can read the task definition |
+| CI logs | Easy to print by accident |
+| Chat and tickets | Copied, searchable, never deleted |
+
+Bots scan public GitHub repositories for AWS keys within minutes of a push.
+
+### Where they should live
+
+```text
+App (ECS task, Lambda, EC2 role)
+  ├─ GetParametersByPath /aws30/app/   → Parameter Store (settings, simple secrets)
+  └─ GetSecretValue aws30/app/db       → Secrets Manager (credentials, rotation)
+              both encrypted with KMS key alias/aws30-app
+              every read logged in CloudTrail
+```
+
+Access is controlled by IAM, so each app can read only its own path.
+
+### Parameter Store or Secrets Manager
+
+| | Parameter Store | Secrets Manager |
+| --- | --- | --- |
+| Cost | Standard tier free | About $0.40 per secret a month |
+| Encryption | `SecureString` uses KMS | Always encrypted with KMS |
+| Automatic rotation | No | Yes, with Lambda; built in for RDS |
+| Size | Up to 4 KB (8 KB advanced) | Up to 64 KB |
+| Typical use | Feature flags, URLs, API keys | Database passwords, OAuth secrets |
+
+### How KMS fits in
+
+KMS keeps encryption keys inside hardware security modules. You never see the key itself; you ask KMS to encrypt, decrypt or create data keys, and IAM plus the **key policy** decide who may.
+
+- **AWS managed keys** (`aws/s3`, `aws/ssm`) are free and work automatically, but you cannot change their policy.
+- **Customer managed keys** cost $1 a month, and you control who uses them, rotation and deletion.
+
+Deleting a key makes all data encrypted with it unreadable, which is why KMS makes you wait at least 7 days.
+
+### Reading a secret from code
+
+```python
+import json, boto3
+
+secret = json.loads(
+    boto3.client("secretsmanager").get_secret_value(SecretId="aws30/app/db")["SecretString"]
+)
+db_password = secret["password"]     # never print or log this
+```
+
+Read secrets at startup or with a short cache, so rotated values are picked up.
+
+### Try it: store and read a parameter
+
+```bash
+aws ssm put-parameter --name /aws30/try/greeting --type String --value "hello"
+aws ssm put-parameter --name /aws30/try/token --type SecureString --value "s3cr3t-demo"
+aws ssm get-parameter --name /aws30/try/token --query Parameter.Value --output text
+aws ssm get-parameter --name /aws30/try/token --with-decryption --query Parameter.Value --output text
+aws ssm delete-parameters --names /aws30/try/greeting /aws30/try/token
+```
+
+The first `get-parameter` prints a long encrypted string. With `--with-decryption` you see the value, but only because your role is allowed to use the KMS key. Open **CloudTrail, Event history** and filter by event source `kms.amazonaws.com`: your `Decrypt` call is there.
+
+### Key terms
+
+| Term | Plain meaning |
+| --- | --- |
+| Secrets Manager | Stores secrets, rotates them with Lambda, replicates across Regions; per-secret cost |
+| Parameter Store | Hierarchical config; `String`, `StringList` and `SecureString`; standard tier free |
+| KMS key | Key that never leaves KMS; you call it to encrypt, decrypt or create data keys |
+| AWS managed and customer managed keys | AWS managed: free, fixed policy. Customer managed: your policy, rotation and grants |
+| Key policy | The resource policy that decides who can use or manage a key |
+| Envelope encryption | Encrypt data with a data key, encrypt the data key with KMS, store both |
+| `kms:ViaService` | Condition allowing key use only through specific services |
+
+### Common beginner mistakes
+
+- Echoing secrets in scripts or CI logs to "check they work".
+- Granting `kms:Decrypt` on `*` instead of one key.
+- Caching secrets forever, so rotation breaks the app.
+- Scheduling deletion of a KMS key that old backups still need.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 60 minutes | KMS key $1 a month (prorated, about $0.03 for a day), secret $0.40 a month prorated, standard parameters free. Under $0.10 for the lab | AWS CLI, Python 3 with Boto3 for the optional step, OpenSSL |
@@ -17,22 +112,6 @@ flowchart LR
     SM -->|optional rotation Lambda| DB[(Database)]
     CT[CloudTrail] -.->|logs every Decrypt| KMS
 ```
-
-## Why it matters
-
-Passwords in code, `.env` files committed to Git and plain environment variables are among the most common causes of breaches. AWS gives you a managed place for secrets, encryption keys you control, and an audit trail of every use. Every earlier day that needed a secret (RDS on Day 21, ECS on Day 26) should read it from here.
-
-## Core concepts
-
-| Term | Plain meaning |
-| --- | --- |
-| Secrets Manager | Stores secrets, rotates them with Lambda, replicates across Regions; per-secret cost |
-| Parameter Store | Hierarchical config; `String`, `StringList` and `SecureString`; standard tier free |
-| KMS key | Key that never leaves KMS; you call it to encrypt, decrypt or create data keys |
-| AWS managed and customer managed keys | AWS managed: free, fixed policy. Customer managed: your policy, rotation and grants |
-| Key policy | The resource policy that decides who can use or manage a key |
-| Envelope encryption | Encrypt data with a data key, encrypt the data key with KMS, store both |
-| `kms:ViaService` | Condition allowing key use only through specific services |
 
 ## When to use which
 
