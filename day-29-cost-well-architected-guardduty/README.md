@@ -11,7 +11,7 @@ The habits that keep an AWS account cheap and safe: a budget with three alerts, 
 ```mermaid
 flowchart LR
     B[Budget aws30-monthly $10] -->|50%, 80%, forecast 100%| E[Email]
-    CE[Cost Explorer] --> R[cost-report.sh: by service, by Project tag]
+    CE[Cost Explorer] --> R[cost-report.sh: by service, by project tag]
     W[find-waste.sh] --> F[Unattached EBS, idle IPs, NAT, old snapshots, no-retention logs]
     GD[GuardDuty] -->|CloudTrail, VPC flow logs, DNS| FI[Findings by severity]
     WA[Well-Architected checklist] --> D30[Day 30 capstone review]
@@ -46,7 +46,7 @@ ALERT_EMAIL=you@example.com ./day-29-cost-well-architected-guardduty/scripts/bud
 
 ### Step 2: Where does the money go?
 
-In Billing, **Cost allocation tags**, activate `Project` (it takes up to 24 hours to appear). Then:
+In Billing, **Cost allocation tags**, activate `project` (it takes up to 24 hours to appear). Then:
 
 ```bash
 ./day-29-cost-well-architected-guardduty/scripts/cost-report.sh
@@ -58,7 +58,7 @@ In Billing, **Cost allocation tags**, activate `Project` (it takes up to 24 hour
 ./day-29-cost-well-architected-guardduty/scripts/find-waste.sh
 ```
 
-[scripts/find-waste.sh](scripts/find-waste.sh) only reads. Review each item and delete what you do not need. The last section lists anything still tagged `Project=aws30` from earlier days.
+[scripts/find-waste.sh](scripts/find-waste.sh) only reads. Review each item and delete what you do not need. The last section lists anything still tagged `project=aws-30-days` from earlier days.
 
 ### Step 4: Threat detection
 
@@ -97,14 +97,14 @@ GuardDuty starts charging after the 30-day trial.
 | Symptom | Fix |
 | --- | --- |
 | `AccessDeniedException` from Cost Explorer or Budgets | Turn on IAM access to billing in the account settings (root user, once) |
-| Cost by tag shows only `Project$` | The tag is not activated yet, or resources were untagged |
+| Cost by tag shows only `project$` | The tag is not activated yet, or resources were untagged |
 | Forecast fails | Cost Explorer needs some history; new accounts wait a few days |
 | No budget emails | Thresholds not reached yet; actual spend updates up to 3 times a day |
 | GuardDuty shows no findings | Sample findings take a minute; real findings need real activity |
 
 ## Production notes
 
-- Tag everything (`Project`, `Environment`, `Owner`) and enforce tags with SCPs or tag policies.
+- Tag everything (`project`, `environment`, `owner`) and enforce tags with SCPs or tag policies.
 - Buy Savings Plans only for steady baseline usage after a month of data.
 - Turn on Cost Anomaly Detection for alerts on unusual spend.
 - Enable GuardDuty and Security Hub in every account and Region through AWS Organizations, with a delegated security account.

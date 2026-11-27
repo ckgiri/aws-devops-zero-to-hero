@@ -19,7 +19,7 @@ aws dynamodb create-table \
   }]' \
   --sse-specification Enabled=true \
   --deletion-protection-enabled \
-  --tags Key=Project,Value=aws30 >/dev/null
+  --tags Key=project,Value=aws-30-days >/dev/null
 
 aws dynamodb wait table-exists --table-name aws30-orders
 aws dynamodb update-time-to-live --table-name aws30-orders \

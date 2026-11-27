@@ -34,7 +34,7 @@ Use this to review the capstone (Day 30) or any workload. Each line links to the
 ## Cost optimization
 
 - [ ] A budget with alerts exists (Days 1, 29).
-- [ ] Resources carry a `Project` tag for cost reports (Day 29).
+- [ ] Resources carry a `project=aws-30-days` tag for cost reports (Day 29).
 - [ ] `find-waste.sh` shows no unattached volumes, idle IPs or forgotten NAT gateways.
 - [ ] Log groups have retention; S3 has lifecycle rules (Days 8, 18).
 

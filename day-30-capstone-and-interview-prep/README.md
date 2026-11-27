@@ -47,7 +47,7 @@ Each step reuses a day you already did. Build in order; check the result before 
 | 10 | Observability: dashboard, alarms on 5xx, latency, CPU, DLQ | Day 18 | Alarms fire in a test |
 | 11 | Audit and threats: CloudTrail, Config, GuardDuty | Days 19, 29 | Rules evaluate, detector on |
 | 12 | Review: Well-Architected checklist and cost report | Day 29 | Checklist filled in |
-| 13 | Destroy everything, then run `find-waste.sh` | All cleanup scripts | Nothing tagged `Project=aws30` remains |
+| 13 | Destroy everything, then run `find-waste.sh` | All cleanup scripts | Nothing tagged `project=aws-30-days` remains |
 
 Use [capstone/runbook.md](capstone/runbook.md) to record evidence (screenshots, commands, numbers) as you go.
 
@@ -77,8 +77,8 @@ Practice out loud. Explain one diagram from memory each day for a week.
 - The app answers through the ALB, and a deliberate bad release rolls back.
 - A pull request shows a Terraform plan; the merge waits for approval.
 - An alarm emailed you during a test.
-- The cost report shows spend by `Project` tag.
-- After teardown, `find-waste.sh` and Tag Editor show no `aws30` resources.
+- The cost report shows spend by `project` tag.
+- After teardown, `find-waste.sh` and Tag Editor show no resources tagged `project=aws-30-days`.
 
 ## Cleanup
 

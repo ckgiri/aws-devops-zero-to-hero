@@ -3,7 +3,7 @@
 set -euo pipefail
 
 KEY_ID="$(aws kms create-key --description "aws30 application data key" \
-  --tags TagKey=Project,TagValue=aws30 --query KeyMetadata.KeyId --output text)"
+  --tags TagKey=project,TagValue=aws-30-days --query KeyMetadata.KeyId --output text)"
 aws kms create-alias --alias-name alias/aws30-app --target-key-id "$KEY_ID"
 aws kms enable-key-rotation --key-id "$KEY_ID"
 echo "KMS key $KEY_ID (alias/aws30-app), yearly rotation on."

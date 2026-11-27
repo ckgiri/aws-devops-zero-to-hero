@@ -20,7 +20,7 @@ provider "aws" {
   region = var.region
   default_tags {
     tags = {
-      Project   = "aws30"
+      project   = "aws-30-days"
       Day       = "17"
       ManagedBy = "github-actions"
     }

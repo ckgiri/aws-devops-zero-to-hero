@@ -37,7 +37,7 @@ aws ec2 run-instances \
   --iam-instance-profile Name=aws30-deploy-ec2 \
   --metadata-options HttpTokens=required \
   --user-data "$USER_DATA" \
-  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=aws30-deploy},{Key=Project,Value=aws30}]' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=aws30-deploy},{Key=project,Value=aws-30-days}]' \
   --query 'Instances[0].InstanceId' --output text
 
 aws deploy create-application --application-name aws30-app --compute-platform Server >/dev/null

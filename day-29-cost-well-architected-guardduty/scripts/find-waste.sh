@@ -33,5 +33,5 @@ echo "== Log groups that never expire"
 aws logs describe-log-groups --query 'logGroups[?retentionInDays==null].[logGroupName,storedBytes]' --output table
 
 echo "== Leftover aws30 resources by tag"
-aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=aws30 \
+aws resourcegroupstaggingapi get-resources --tag-filters Key=project,Values=aws-30-days \
   --query 'ResourceTagMappingList[].ResourceARN' --output table

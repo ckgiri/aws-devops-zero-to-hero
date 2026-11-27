@@ -8,7 +8,7 @@ metadata:
   region: us-east-1
   version: "1.33"
   tags:
-    Project: aws30
+    project: aws-30-days
 
 autoModeConfig:
   enabled: true

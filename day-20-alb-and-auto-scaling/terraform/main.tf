@@ -168,8 +168,8 @@ resource "aws_autoscaling_group" "web" {
   }
 
   tag {
-    key                 = "Project"
-    value               = "aws30"
+    key                 = "project"
+    value               = "aws-30-days"
     propagate_at_launch = true
   }
 }

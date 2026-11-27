@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints this month's cost by service and by the Project tag, plus the month-end forecast.
+# Prints this month's cost by service and by the project tag, plus the month-end forecast.
 # Cost Explorer API calls cost $0.01 each; this script makes 3.
 set -euo pipefail
 
@@ -14,10 +14,10 @@ aws ce get-cost-and-usage --time-period "Start=${START},End=${END}" \
   --query 'ResultsByTime[0].Groups[?Metrics.UnblendedCost.Amount>`0.01`].[Keys[0],Metrics.UnblendedCost.Amount]' \
   --output table
 
-echo "== Cost by Project tag (activate the tag in Billing, Cost allocation tags first)"
+echo "== Cost by project tag (activate the tag in Billing, Cost allocation tags first)"
 aws ce get-cost-and-usage --time-period "Start=${START},End=${END}" \
   --granularity MONTHLY --metrics UnblendedCost \
-  --group-by Type=TAG,Key=Project \
+  --group-by Type=TAG,Key=project \
   --query 'ResultsByTime[0].Groups[].[Keys[0],Metrics.UnblendedCost.Amount]' --output table
 
 echo "== Forecast to month end"
