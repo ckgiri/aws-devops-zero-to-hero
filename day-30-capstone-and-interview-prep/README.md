@@ -1,5 +1,81 @@
 # Day 30: Capstone Project and Interview Prep
 
+## Overview
+
+Today you bring the whole course together. The capstone is a production-style three-tier application, delivered by a pipeline, monitored, secured and costed, built from the pieces of earlier days. You also prepare to explain it in interviews with questions, scenarios and resume bullets. By the end you have a portfolio project and the words to talk about it.
+
+Hiring managers ask "tell me about something you built". A single project that connects networking, compute, data, CI/CD, security, monitoring and cost, with your own decisions and trade-offs, beats a list of certificates. Read [capstone/architecture.md](capstone/architecture.md) for the full design and decisions.
+
+## How it works
+
+### How the course fits together
+
+Each day added one building block. The capstone connects them:
+
+| Layer | Pieces | From days |
+| --- | --- | --- |
+| Account and access | Identity Center, IAM roles, OIDC for CI | 1, 2, 13 |
+| Network | VPC, public and private subnets, security groups | 5, 6 |
+| Edge | CloudFront, ALB, Route 53 | 7, 9, 20 |
+| Compute | ECS Fargate, Lambda | 23, 26 |
+| Data | RDS, S3, DynamoDB, SQS | 8, 21, 22, 24 |
+| Delivery | GitHub Actions, Terraform, ECR | 12, 17, 25 |
+| Operations | CloudWatch, CloudTrail, Config, GuardDuty, Budgets | 18, 19, 29 |
+| Secrets | Secrets Manager, KMS | 28 |
+
+### Following one request through the system
+
+```text
+1. User opens https://shop.example.com
+2. Route 53 answers with the CloudFront and ALB addresses
+3. CloudFront serves images and scripts from the edge
+4. ALB receives /api/orders and forwards it to a healthy ECS task
+5. The task reads its database password from Secrets Manager (at start)
+6. It writes the order to RDS and sends an "order placed" message to SQS
+7. It answers the user straight away
+8. A Lambda worker picks up the message and sends the confirmation email
+9. CloudWatch records the request, its latency and any error
+```
+
+Being able to tell this story, and say what happens when step 4, 6 or 8 fails, is what interviews test.
+
+### Following one change through the system
+
+```text
+1. Developer opens a pull request
+2. GitHub Actions runs tests, builds the image, runs terraform plan
+3. Reviewer reads the code and the plan, approves, merges
+4. Workflow pushes the image to ECR (tagged with the commit)
+5. Environment approval, then terraform apply and an ECS deployment
+6. ECS starts new tasks, checks health, drains old ones
+7. Alarms watch errors; the circuit breaker rolls back if tasks fail
+```
+
+### How to approach design questions
+
+1. Ask about requirements: users, traffic, data, availability, budget.
+2. Start simple: one Region, two zones, managed services.
+3. Draw the request path, then the change path.
+4. Name the trade-offs you chose (cost against availability, simplicity against flexibility).
+5. Explain failure: what breaks, how you notice, how it recovers.
+
+### Try it: draw it from memory
+
+Before reading the capstone architecture document, take a blank page and draw:
+
+1. The boxes for the request path above, with arrows.
+2. Which subnets each box lives in (public or private).
+3. Which security group allows traffic into each box, and from where.
+
+Then compare with [capstone/architecture.md](capstone/architecture.md). Anything you missed is the day to revisit. Repeat in a week; most people can draw it fully on the second try.
+
+### Common beginner mistakes
+
+- Building everything at once. Build and check one layer at a time.
+- Skipping the evidence log; in interviews, real numbers beat general claims.
+- Leaving the capstone running. It costs about $4 a day; destroy it the same evening.
+- Memorizing answers instead of understanding the request and change paths.
+
 | Time | Cost | You need |
 | --- | --- | --- |
 | 4 to 6 hours (spread over a weekend) | About $1 to $2 if you build it in one day and destroy it that evening | Days 1 to 29 |
@@ -24,10 +100,6 @@ flowchart TB
     ECS & ALB & RDS -.-> CW[CloudWatch dashboard + alarms]
     CT[CloudTrail + Config + GuardDuty] -.-> VPC
 ```
-
-## Why it matters
-
-Hiring managers ask "tell me about something you built". A single project that connects networking, compute, data, CI/CD, security, monitoring and cost, with your own decisions and trade-offs, beats a list of certificates. Read [capstone/architecture.md](capstone/architecture.md) for the full design and decisions.
 
 ## The build, step by step
 
