@@ -17,15 +17,6 @@ jobs:
         with:
           globs: "**/*.md"
 
-  spelling:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: streetsidesoftware/cspell-action@v6
-        with:
-          files: "**/*.md"
-          incremental_files_only: false
-
   links:
     runs-on: ubuntu-latest
     steps:

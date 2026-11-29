@@ -1,0 +1,83 @@
+name: Code
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check every shell script
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -n1 bash -n
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Compile all Python files
+        run: python -m compileall -q .
+      - name: Day 23 unit tests
+        run: |
+          pip install --quiet pytest boto3
+          python -m pytest -q day-23-lambda-api-gateway-sam/tests
+
+  data-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse JSON and YAML
+        run: |
+          pip install --quiet pyyaml
+          find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 python -m json.tool > /dev/null
+          python - <<'PY'
+          import glob, yaml
+
+          class Loader(yaml.SafeLoader):
+              pass
+
+          def any_tag(loader, suffix, node):
+              if isinstance(node, yaml.ScalarNode):
+                  return loader.construct_scalar(node)
+              if isinstance(node, yaml.SequenceNode):
+                  return loader.construct_sequence(node)
+              return loader.construct_mapping(node)
+
+          Loader.add_multi_constructor("!", any_tag)  # CloudFormation tags such as !Ref
+          files = glob.glob("**/*.yaml", recursive=True) + glob.glob("**/*.yml", recursive=True)
+          for path in files:
+              list(yaml.load_all(open(path), Loader=Loader))
+          print(f"{len(files)} YAML files parsed")
+          PY
+
+  terraform:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        dir:
+          - day-12-terraform-on-aws/bootstrap
+          - day-12-terraform-on-aws/infra
+          - day-13-github-and-oidc/terraform
+          - day-17-github-actions-terraform/iam
+          - day-17-github-actions-terraform/infra
+          - day-20-alb-and-auto-scaling/terraform
+          - day-21-rds/terraform
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
