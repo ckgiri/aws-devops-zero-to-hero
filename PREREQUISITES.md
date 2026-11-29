@@ -24,9 +24,12 @@ You should be able to move between directories, edit a file, and run a script. I
 | AWS CLI v2 | Day 1 | [docs.aws.amazon.com/cli](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
 | Git | Day 13 | [git-scm.com](https://git-scm.com/downloads) |
 | Python 3.10+ | Day 10 | Preinstalled on Ubuntu |
-| Terraform 1.6+ | Day 12 | [developer.hashicorp.com/terraform/install](https://developer.hashicorp.com/terraform/install) |
+| Terraform 1.10+ | Day 12 | [developer.hashicorp.com/terraform/install](https://developer.hashicorp.com/terraform/install) |
+| AWS SAM CLI | Day 23 | [SAM CLI install](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html) |
 | Docker | Day 25 | [docs.docker.com/engine/install](https://docs.docker.com/engine/install/) |
 | kubectl and eksctl | Day 27 | [EKS user guide: setting up](https://docs.aws.amazon.com/eks/latest/userguide/setting-up.html) |
+| Session Manager plugin | Day 26 | [Install the plugin](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) |
+| OpenSSL and jq | Days 21, 28 | `sudo apt install openssl jq` |
 
 ## 4. An AWS account
 
