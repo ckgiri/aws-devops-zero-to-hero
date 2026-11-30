@@ -3,10 +3,10 @@
 # AWS DevOps Zero to Hero: 30-Day Hands-On Course
 
 **Learn AWS DevOps by building real infrastructure, one day at a time.**
-From a new AWS account to CI/CD pipelines with Terraform, GitHub Actions OIDC, CodeBuild and CodeDeploy.
+From a new AWS account to CI/CD pipelines, containers on ECS and EKS, serverless, monitoring and a production-style capstone.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-![Days published](https://img.shields.io/badge/days%20published-15%20of%2030-orange)
+![Days](https://img.shields.io/badge/days-30%20of%2030-brightgreen)
 ![AWS](https://img.shields.io/badge/AWS-hands--on-FF9900?logo=amazonwebservices&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-1.10%2B-7B42BC?logo=terraform&logoColor=white)
 [![GitHub stars](https://img.shields.io/github/stars/ckgiri/aws-devops-zero-to-hero?style=social)](https://github.com/ckgiri/aws-devops-zero-to-hero/stargazers)
@@ -47,7 +47,12 @@ Every day of this course gives you:
 | Storage and delivery | S3 security, versioning, lifecycle rules, CloudFront with Origin Access Control |
 | Automation | AWS CLI, JMESPath, Python Boto3 |
 | Infrastructure as code | CloudFormation change sets, Terraform with S3 remote state and native locking |
-| CI/CD | GitHub Actions, CodeBuild, CodeDeploy, automatic rollback |
+| CI/CD | GitHub Actions, CodeBuild, CodeDeploy, CodePipeline, Terraform plan and apply with approvals |
+| Operations | CloudWatch agent, alarms, dashboards, Logs Insights, CloudTrail, AWS Config, GuardDuty |
+| Data | RDS PostgreSQL with managed secrets, DynamoDB single-table design |
+| Serverless and events | Lambda, API Gateway, AWS SAM, SQS with DLQ, SNS, EventBridge |
+| Containers | Docker multi-stage builds, ECR, ECS Fargate with rollback, EKS Auto Mode |
+| Security and cost | Secrets Manager, Parameter Store, KMS, budgets, Cost Explorer, Well-Architected |
 
 ## 30-day course map
 
@@ -75,20 +80,38 @@ Every day of this course gives you:
 | 13 | [GitHub and OIDC](day-13-github-and-oidc/README.md) | Keyless GitHub Actions access to AWS |
 | 14 | [CodeBuild](day-14-codebuild/README.md) | A CI build with unit tests and test reports |
 
-### Week 3 onwards
+### Week 3: CI/CD, monitoring and audit
 
-| Day | Lesson | Status |
+| Day | Lesson | What you build |
 | --- | --- | --- |
-| 15 | [CodeDeploy](day-15-codedeploy/README.md) | ✅ EC2 deployment with health checks and automatic rollback |
-| 16 to 17 | CodePipeline and GitHub Actions CI/CD with Terraform | 🔜 Coming soon |
-| 18 to 19 | CloudWatch, CloudTrail and AWS Config | 🔜 Coming soon |
-| 20 to 22 | Load balancers, Auto Scaling, RDS and DynamoDB | 🔜 Coming soon |
-| 23 to 24 | Lambda, API Gateway, SQS, SNS and EventBridge | 🔜 Coming soon |
-| 25 to 27 | Docker, ECR, ECS Fargate and EKS | 🔜 Coming soon |
-| 28 to 29 | Secrets Manager, KMS, cost optimization and GuardDuty | 🔜 Coming soon |
-| 30 | Capstone: three-tier app with a full pipeline, plus interview prep | 🔜 Coming soon |
+| 15 | [CodeDeploy](day-15-codedeploy/README.md) | An EC2 deployment with health checks and automatic rollback |
+| 16 | [CodePipeline](day-16-codepipeline/README.md) | A GitHub to build to approval to deploy pipeline |
+| 17 | [GitHub Actions and Terraform](day-17-github-actions-terraform/README.md) | Plan on pull requests, apply after environment approval |
+| 18 | [CloudWatch](day-18-cloudwatch/README.md) | Agent metrics, log metric filters, alarms and a dashboard |
+| 19 | [CloudTrail and Config](day-19-cloudtrail-and-config/README.md) | An audit trail, compliance rules and Athena queries |
+| 20 | [ALB and Auto Scaling](day-20-alb-and-auto-scaling/README.md) | A self-healing web tier that scales on CPU |
+| 21 | [RDS](day-21-rds/README.md) | Private PostgreSQL, snapshot restore and Multi-AZ failover |
 
-⭐ **Star or watch the repo** to get notified when new days are published.
+### Week 4: Data, serverless and containers
+
+| Day | Lesson | What you build |
+| --- | --- | --- |
+| 22 | [DynamoDB](day-22-dynamodb/README.md) | A single-table design with a GSI, conditional writes and TTL |
+| 23 | [Lambda, API Gateway and SAM](day-23-lambda-api-gateway-sam/README.md) | A tested serverless notes API |
+| 24 | [SQS, SNS and EventBridge](day-24-sqs-sns-eventbridge/README.md) | An event-driven order flow with a dead-letter queue |
+| 25 | [Docker and ECR](day-25-docker-and-ecr/README.md) | A non-root image pushed to ECR from CI |
+| 26 | [ECS on Fargate](day-26-ecs-fargate/README.md) | A load-balanced service with rollback and auto scaling |
+| 27 | [EKS](day-27-eks/README.md) | A Kubernetes app on EKS Auto Mode with HPA |
+| 28 | [Secrets Manager, Parameter Store and KMS](day-28-secrets-and-kms/README.md) | Encrypted config and envelope encryption |
+
+### Week 5: Operate and get hired
+
+| Day | Lesson | What you build |
+| --- | --- | --- |
+| 29 | [Cost, Well-Architected and GuardDuty](day-29-cost-well-architected-guardduty/README.md) | Budget alerts, a waste finder and threat detection |
+| 30 | [Capstone and interview prep](day-30-capstone-and-interview-prep/README.md) | A three-tier app with a full pipeline, 40 questions, 10 scenarios, resume bullets |
+
+⭐ **Star the repo** to save it and help others find the course.
 
 ## Modern practices, not 2019 tutorials
 
