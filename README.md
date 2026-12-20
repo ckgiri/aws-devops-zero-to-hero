@@ -6,7 +6,10 @@
 From a new AWS account to CI/CD pipelines, containers on ECS and EKS, serverless, monitoring and a production-style capstone.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Docs](https://github.com/ckgiri/aws-devops-zero-to-hero/actions/workflows/docs.yml/badge.svg)](https://github.com/ckgiri/aws-devops-zero-to-hero/actions/workflows/docs.yml)
+[![Code](https://github.com/ckgiri/aws-devops-zero-to-hero/actions/workflows/code.yml/badge.svg)](https://github.com/ckgiri/aws-devops-zero-to-hero/actions/workflows/code.yml)
 ![Days](https://img.shields.io/badge/days-30%20of%2030-brightgreen)
+![Interview questions](https://img.shields.io/badge/interview%20questions-224-blueviolet)
 ![AWS](https://img.shields.io/badge/AWS-hands--on-FF9900?logo=amazonwebservices&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-1.10%2B-7B42BC?logo=terraform&logoColor=white)
 [![GitHub stars](https://img.shields.io/github/stars/ckgiri/aws-devops-zero-to-hero?style=social)](https://github.com/ckgiri/aws-devops-zero-to-hero/stargazers)
@@ -16,6 +19,33 @@ From a new AWS account to CI/CD pipelines, containers on ECS and EKS, serverless
 </div>
 
 ---
+
+## At a glance
+
+| 30 | 125 | 224 | 1 | ~$5 |
+| :---: | :---: | :---: | :---: | :---: |
+| daily lessons | lab files: scripts, Terraform, templates, apps | interview questions with answers | capstone project for your portfolio | total AWS cost if you clean up daily |
+
+## Contents
+
+- [The 30-day journey](#the-30-day-journey)
+- [Why this course](#why-this-course)
+- [What you will have after 30 days](#what-you-will-have-after-30-days)
+- [30-day course map](#30-day-course-map)
+- [Short on time? Pick a track](#short-on-time-pick-a-track)
+- [Modern practices, not 2019 tutorials](#modern-practices-not-2019-tutorials)
+- [How to use this course](#how-to-use-this-course)
+- [FAQ](#faq)
+
+## The 30-day journey
+
+```mermaid
+flowchart LR
+    W1["Week 1<br/>Account, IAM,<br/>EC2, VPC, DNS"] --> W2["Week 2<br/>S3, CloudFront,<br/>CLI, IaC, OIDC, CI"]
+    W2 --> W3["Week 3<br/>CD pipelines,<br/>monitoring, audit,<br/>ALB, RDS"]
+    W3 --> W4["Week 4<br/>DynamoDB, Lambda,<br/>events, Docker,<br/>ECS, EKS, KMS"]
+    W4 --> W5["Week 5<br/>Cost, security,<br/>capstone,<br/>interview prep"]
+```
 
 ## Why this course
 
@@ -29,6 +59,30 @@ Every day of this course gives you:
 - 🧹 **A cleanup script** so your bill stays near $0.
 - 💰 **A cost table** before you create anything.
 - 🎯 **Interview questions** with answers, taken from real DevOps interviews.
+
+## What you will have after 30 days
+
+- A secure AWS account you can keep using: Identity Center sign-in, budget alerts, CloudTrail, Config and GuardDuty.
+- Infrastructure as code in both CloudFormation and Terraform, with remote state and reviewed changes.
+- Working pipelines: GitHub Actions with OIDC, CodeBuild, CodeDeploy and CodePipeline, each with automatic rollback.
+- The same app deployed four ways: EC2, Lambda, ECS Fargate and EKS. You can explain the trade-offs.
+- A [capstone project](day-30-capstone-and-interview-prep/README.md) with an architecture document, an evidence log and resume bullets.
+- 224 interview answers practised out loud, including [10 troubleshooting scenarios](day-30-capstone-and-interview-prep/interview-prep/scenarios.md).
+
+```mermaid
+flowchart TB
+    Dev[git push] --> GHA[GitHub Actions + OIDC]
+    GHA --> ECR[(ECR)]
+    GHA --> TF[Terraform plan, approve, apply]
+    U[Users] --> CF[CloudFront] & ALB[ALB]
+    ALB --> ECS[ECS Fargate, auto scaling]
+    ECS --> RDS[(RDS PostgreSQL)]
+    ECS --> SQS[SQS + DLQ] --> L[Lambda worker]
+    ECS -.-> SM[Secrets Manager + KMS]
+    ECS -.-> CW[CloudWatch alarms]
+```
+
+*The Day 30 capstone: every box is a skill from an earlier day.*
 
 ## Who it is for
 
@@ -113,6 +167,16 @@ Every day of this course gives you:
 
 ⭐ **Star the repo** to save it and help others find the course.
 
+## Short on time? Pick a track
+
+| Track | Days | Time | For |
+| --- | --- | --- | --- |
+| Foundations | 1 to 9 | 9 days | New to AWS; need the core services first |
+| CI/CD engineer | 1, 2, 12 to 17, 25, 26 | 10 days | Pipelines, IaC and deployments |
+| Containers | 1, 2, 5, 20, 25 to 28 | 8 days | ECS and Kubernetes roles |
+| Serverless | 1, 2, 22 to 24, 28 | 6 days | Event-driven and API work |
+| Interview sprint | 30, then each day's `interview.md` | 1 week | Interview next week |
+
 ## Modern practices, not 2019 tutorials
 
 | Topic | Common in older tutorials | This course |
@@ -154,6 +218,20 @@ day-NN-topic/
 <summary>Is this AWS DevOps course free?</summary>
 
 Yes. All lessons and code are free under the MIT license. Most labs fit the AWS Free Tier, and each lesson lists its cost before you start.
+
+</details>
+
+<details>
+<summary>How much will AWS charge me?</summary>
+
+About $5 for the whole course if you run each cleanup step the same day. The expensive items are load balancers, NAT gateways, RDS and the EKS control plane; their lessons say so up front. Day 1 sets a budget alarm before anything else.
+
+</details>
+
+<details>
+<summary>Can I follow along on Windows?</summary>
+
+Yes. Use WSL with Ubuntu, or AWS CloudShell in the browser for the CLI parts. See [PREREQUISITES.md](PREREQUISITES.md).
 
 </details>
 
